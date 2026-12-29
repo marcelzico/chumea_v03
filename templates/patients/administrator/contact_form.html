@@ -1,0 +1,27 @@
+{% extends "patients/base_patients.html" %}
+{% block title %}{% if object %}Modifier{% else %}Nouveau{% endif %} contact{% endblock %}
+
+{% block patients_content %}
+<div class="container py-4">
+  <h1 class="h3 mb-4">{% if object %}Modifier{% else %}Nouveau{% endif %} contact</h1>
+  <form method="post">
+    {% csrf_token %}
+    <div class="row g-3">
+      <div class="col-12"><label class="form-label">Patient *</label>{{ form.patient }}</div>
+      <div class="col-12 col-md-6"><label class="form-label">Nom *</label>{{ form.nom }}</div>
+      <div class="col-12 col-md-6"><label class="form-label">Prénom</label>{{ form.prenom }}</div>
+      <div class="col-12 col-md-6"><label class="form-label">Relation *</label>{{ form.relation }}</div>
+      <div class="col-12 col-md-6"><label class="form-label">Qualité</label>{{ form.qualite }}</div>
+      <div class="col-12 col-md-6"><label class="form-label">Téléphone</label>{{ form.telephone }}</div>
+      <div class="col-12"><label class="form-label">Adresse</label>{{ form.adresse }}</div>
+      <div class="col-12">
+        <div class="form-check">{{ form.principal }} <label class="form-check-label">Contact principal</label></div>
+      </div>
+    </div>
+    <div class="d-flex gap-2 mt-4">
+      <button type="submit" class="btn btn-primary">Enregistrer</button>
+      <a href="{% url 'patients:administrator:contact_list' %}" class="btn btn-outline-secondary">Annuler</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block extra_css %}
+  {{ block.super }}
+  <link rel="stylesheet" href="{% static 'patients/css/dossier_clinique.css' %}">
+{% endblock %}
+
+{% block extra_js %}
+  {{ block.super }}
+  <script src="{% static 'patients/js/dossier_clinique.js' %}" defer></script>
+{% endblock %}
+
+{% block content %}
+  {% include "patients/_partials/_messages.html" %}
+  {% block patients_content %}{% endblock %}
+{% endblock %}

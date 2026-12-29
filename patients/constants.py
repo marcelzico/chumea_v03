@@ -46,3 +46,21 @@ STATUT_DOCUMENT_CHOICES = [
     ('archive', 'Archivé'),
 ]
 
+# --- NOUVEAU : workflow de validation des documents (spec §3.3) ---
+STATUT_VALIDATION_CHOICES = [
+    ('brouillon', 'Brouillon'),
+    ('en_attente', 'En attente de validation'),
+    ('valide', 'Validé'),
+    ('rejete', 'Rejeté'),
+]
+
+# --- NOUVEAU : types de document acceptés (validation upload) ---
+TYPES_MIME_DOCUMENT_AUTORISES = [
+    'application/pdf',
+    'image/jpeg',
+    'image/png',
+    'image/webp',
+]
+
+TAILLE_MAX_DOCUMENT_MO = 10
+

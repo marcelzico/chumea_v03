@@ -1,0 +1,16 @@
+{% extends "patients/base_patients.html" %}
+{% block patients_content %}
+<div class="container py-5">
+  <div class="card border-danger mx-auto" style="max-width: 520px;">
+    <div class="card-header bg-danger-subtle">Suppression</div>
+    <div class="card-body">
+      <p>Supprimer le contact <strong>{{ object.nom }} {{ object.prenom }}</strong> ?</p>
+      <form method="post" class="d-flex gap-2">
+        {% csrf_token %}
+        <button class="btn btn-danger">Supprimer</button>
+        <a href="{% url 'patients:administrator:contact_list' %}" class="btn btn-outline-secondary">Annuler</a>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

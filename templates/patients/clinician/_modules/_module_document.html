@@ -1,0 +1,83 @@
+<div class="card">
+  <div class="card-header d-flex justify-content-between align-items-center">
+    <span><i class="bi bi-file-earmark-text"></i> Documents</span>
+    <a href="{% url 'patients:clinician:document_create' patient.pk %}"
+       class="btn btn-sm btn-primary">+ Ajouter</a>
+  </div>
+  <div class="table-responsive">
+    <table class="table table-sm mb-0 align-middle">
+      <thead class="table-light">
+        <tr>
+          <th>Titre</th>
+          <th>Contexte</th>
+          <th>Statut</th>
+          <th>Validation</th>
+          <th>Date</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for d in documents %}
+          <tr>
+            <td>{{ d.titre }}</td>
+            <td>{{ d.get_contexte_display }}</td>
+            <td>{{ d.get_statut_display }}</td>
+            <td>
+              <span class="badge
+                {% if d.statut_validation == 'valide' %}bg-success
+                {% elif d.statut_validation == 'en_attente' %}bg-warning text-dark
+                {% elif d.statut_validation == 'rejete' %}bg-danger
+                {% else %}bg-secondary{% endif %}">
+                {{ d.get_statut_validation_display }}
+              </span>
+            </td>
+            <td>{{ d.created_at|date:"d/m/Y" }}</td>
+            <td class="text-end">
+              {% if d.fichier %}
+                <a href="{{ d.fichier.url }}" target="_blank" class="btn btn-sm btn-outline-primary">Ouvrir</a>
+              {% endif %}
+              {% if d.statut_validation == 'en_attente' %}
+                <form method="post" action="{% url 'patients:clinician:document_valider' patient.pk d.pk %}"
+                      class="d-inline">
+                  {% csrf_token %}
+                  <button class="btn btn-sm btn-success">Valider</button>
+                </form>
+                <button class="btn btn-sm btn-outline-danger"
+                        data-bs-toggle="modal" data-bs-target="#rejetModal{{ d.pk }}">Rejeter</button>
+
+                {# Modal de rejet #}
+                <div class="modal fade" id="rejetModal{{ d.pk }}" tabindex="-1" aria-hidden="true">
+                  <div class="modal-dialog">
+                    <form method="post" action="{% url 'patients:clinician:document_rejeter' patient.pk d.pk %}">
+                      {% csrf_token %}
+                      <div class="modal-content">
+                        <div class="modal-header">
+                          <h5 class="modal-title">Rejeter le document</h5>
+                          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
+                        </div>
+                        <div class="modal-body">
+                          <label class="form-label">Motif de rejet *</label>
+                          <textarea name="motif" class="form-control" rows="3" required></textarea>
+                        </div>
+                        <div class="modal-footer">
+                          <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Annuler</button>
+                          <button type="submit" class="btn btn-danger">Rejeter</button>
+                        </div>
+                      </div>
+                    </form>
+                  </div>
+                </div>
+              {% endif %}
+              {% if d.motif_rejet %}
+                <div class="text-danger small mt-1">Motif : {{ d.motif_rejet }}</div>
+              {% endif %}
+            </td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="6" class="text-center text-muted py-3">Aucun document.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+

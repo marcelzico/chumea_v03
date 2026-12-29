@@ -1,11 +1,16 @@
+# utilisateur/managers.py
+
 from django.contrib.auth.base_user import BaseUserManager
-from django.utils import timezone
 
 
 class UtilisateurManager(BaseUserManager):
-    """Manager du modèle Utilisateur custom (email comme identifiant)."""
+    """Manager du modèle Utilisateur (email comme identifiant)."""
 
     use_in_migrations = True
+
+    def get_queryset(self):
+        # Exclut les soft-deleted par défaut
+        return super().get_queryset().filter(is_deleted=False)
 
     def _create_user(self, email, password, **extra_fields):
         if not email:
@@ -26,13 +31,12 @@ class UtilisateurManager(BaseUserManager):
         extra_fields.setdefault('is_staff', True)
         extra_fields.setdefault('is_superuser', True)
         extra_fields.setdefault('is_active', True)
+
         if extra_fields.get('is_staff') is not True:
             raise ValueError('Le superuser doit avoir is_staff=True.')
         if extra_fields.get('is_superuser') is not True:
             raise ValueError('Le superuser doit avoir is_superuser=True.')
+
         return self._create_user(email, password, **extra_fields)
-
-    def get_queryset(self):
-        # ActiveManager : exclut les soft-deleted
-        return super().get_queryset().filter(is_deleted=False)
-
+    
+    

@@ -1,0 +1,37 @@
+{% extends "patients/base_patients.html" %}
+{% block title %}Contacts{% endblock %}
+
+{% block patients_content %}
+<div class="container-fluid py-4">
+  <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+    <h1 class="h3 mb-0">Personnes à contacter</h1>
+    <a href="{% url 'patients:administrator:contact_create' %}" class="btn btn-primary">+ Nouveau contact</a>
+  </div>
+  <div class="card">
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0">
+        <thead class="table-light">
+          <tr><th>Patient</th><th>Nom</th><th>Relation</th><th>Téléphone</th><th>Principal</th><th></th></tr>
+        </thead>
+        <tbody>
+          {% for c in contacts %}
+            <tr>
+              <td><a href="{% url 'patients:administrator:detail' c.patient.pk %}">{{ c.patient.numero_patient }}</a></td>
+              <td>{{ c.nom }} {{ c.prenom }}</td>
+              <td>{{ c.get_relation_display }}</td>
+              <td>{{ c.telephone|default:"—" }}</td>
+              <td>{% if c.principal %}<span class="badge bg-success">Oui</span>{% else %}—{% endif %}</td>
+              <td class="text-end">
+                <a href="{% url 'patients:administrator:contact_update' c.pk %}" class="btn btn-sm btn-outline-secondary">Modifier</a>
+              </td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="6" class="text-center text-muted py-4">Aucun contact.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  {% include "patients/_partials/_pagination.html" %}
+</div>
+{% endblock %}

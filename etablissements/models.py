@@ -178,3 +178,30 @@ class Lit(BaseModel):
         """True si une hospitalisation active référence ce lit."""
         return self.hospitalisations.filter(date_heure_sortie__isnull=True).exists()
 
+
+class Module(BaseModel):
+    code = models.CharField(max_length=32, unique=True, verbose_name='Code')
+    nom = models.CharField(max_length=255, verbose_name='Nom')
+    description = models.TextField(blank=True, verbose_name='Description')
+    actif = models.BooleanField(default=True, verbose_name='Actif')
+
+    class Meta(BaseModel.Meta):
+        verbose_name = 'Module'
+        verbose_name_plural = 'Modules'
+
+    def __str__(self):
+        return f"{self.code} — {self.nom}"
+
+
+class Action(BaseModel):
+    code = models.CharField(max_length=32, unique=True, verbose_name='Code')
+    nom = models.CharField(max_length=255, verbose_name='Nom')
+    description = models.TextField(blank=True, verbose_name='Description')
+
+    class Meta(BaseModel.Meta):
+        verbose_name = 'Action'
+        verbose_name_plural = 'Actions'
+
+    def __str__(self):
+        return self.code
+

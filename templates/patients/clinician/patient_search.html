@@ -1,0 +1,48 @@
+{% extends "patients/base_patients.html" %}
+
+{% block title %}Recherche patient{% endblock %}
+
+{% block patients_content %}
+<div class="container py-4">
+  <h1 class="h3 mb-4">Rechercher un patient</h1>
+
+  <form method="get" class="mb-4">
+    <div class="input-group input-group-lg">
+      <input type="text" name="q" value="{{ q }}" class="form-control"
+             placeholder="N° patient, nom, prénom…" autofocus>
+      <button class="btn btn-primary" type="submit">Rechercher</button>
+    </div>
+  </form>
+
+  {% if q %}
+    <h2 class="h5 mb-3">Résultats <span class="text-muted small">({{ patients|length }})</span></h2>
+    {% if patients %}
+      <div class="list-group">
+        {% for p in patients %}
+          <a href="{% url 'patients:clinician:dossier' p.pk %}"
+             class="list-group-item list-group-item-action">
+            <div class="d-flex justify-content-between align-items-center">
+              <div>
+                <strong>{{ p.nom_complet }}</strong>
+                <span class="badge bg-secondary ms-2">{{ p.numero_patient }}</span>
+                <div class="text-muted small">
+                  {{ p.get_genre_display }} · {{ p.age }} ans
+                  {% if p.telephone %} · {{ p.telephone }}{% endif %}
+                </div>
+              </div>
+              <i class="bi bi-chevron-right"></i>
+            </div>
+          </a>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="alert alert-info">Aucun patient trouvé pour « {{ q }} ».</div>
+    {% endif %}
+  {% else %}
+    <div class="text-muted text-center py-5">
+      <i class="bi bi-search" style="font-size: 2rem;"></i>
+      <p class="mt-2">Saisissez un numéro de patient, un nom ou un prénom.</p>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,30 @@
+{% extends "patients/base_patients.html" %}
+{% block title %}Nouveau médecin référent{% endblock %}
+
+{% block patients_content %}
+<div class="container py-4">
+  <div class="mb-3">
+    <a href="{% url 'patients:clinician:dossier' patient.pk %}" class="btn btn-sm btn-outline-secondary">
+      <i class="bi bi-arrow-left"></i> Retour au dossier
+    </a>
+  </div>
+  <h1 class="h4 mb-4">Nouveau médecin référent — {{ patient.nom_complet }}</h1>
+
+  <form method="post" novalidate>
+    {% csrf_token %}
+    <div class="row g-3">
+      <div class="col-12"><label class="form-label">Médecin *</label>{{ form.medecin }}</div>
+      <div class="col-12 col-md-6"><label class="form-label">Date de début</label>{{ form.date_debut }}</div>
+      <div class="col-12 col-md-6"><label class="form-label">Date de fin</label>{{ form.date_fin }}</div>
+      <div class="col-12"><label class="form-label">Notes</label>{{ form.notes }}</div>
+      <div class="col-12">
+        <div class="form-check">{{ form.actif }} <label class="form-check-label">Actif</label></div>
+      </div>
+    </div>
+    <div class="d-flex gap-2 mt-4">
+      <button type="submit" class="btn btn-primary">Enregistrer</button>
+      <a href="{% url 'patients:clinician:dossier' patient.pk %}" class="btn btn-outline-secondary">Annuler</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

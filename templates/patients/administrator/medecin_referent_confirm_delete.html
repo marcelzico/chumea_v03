@@ -1,0 +1,17 @@
+{# medecin_referent_confirm_delete.html #}
+{% extends "patients/base_patients.html" %}
+{% block patients_content %}
+<div class="container py-5">
+  <div class="card border-danger mx-auto" style="max-width: 520px;">
+    <div class="card-header bg-danger-subtle">Suppression</div>
+    <div class="card-body">
+      <p>Supprimer le médecin référent <strong>Dr {{ object.medecin }}</strong> pour <strong>{{ object.patient.numero_patient }}</strong> ?</p>
+      <form method="post" class="d-flex gap-2">
+        {% csrf_token %}
+        <button class="btn btn-danger">Supprimer</button>
+        <a href="{% url 'patients:administrator:medecin_referent_list' %}" class="btn btn-outline-secondary">Annuler</a>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}
