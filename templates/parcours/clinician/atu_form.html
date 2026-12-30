@@ -1,0 +1,72 @@
+{% extends "parcours/base_parcours.html" %}
+
+{% block title %}{{ titre }} — {{ patient.nom_complet }}{% endblock %}
+
+{% block parcours_content %}
+<div class="container py-4">
+  <div class="mb-3">
+    <a href="{% url 'patients_clinician:dossier' patient.pk %}" class="btn btn-sm btn-outline-secondary">
+      <i class="bi bi-arrow-left"></i> Retour au dossier
+    </a>
+  </div>
+
+  <h1 class="h3 mb-4">{{ titre }}</h1>
+
+  <div class="alert alert-light border mb-3">
+    <strong>Patient :</strong> {{ patient.nom_complet }}
+    <span class="badge bg-secondary ms-2">{{ patient.numero_patient }}</span>
+  </div>
+
+  <form method="post" enctype="multipart/form-data" novalidate>
+    {% csrf_token %}
+    {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors|join:" " }}</div>{% endif %}
+
+    <div class="row g-3">
+      <div class="col-12 col-md-4">
+        <label class="form-label">Date et heure d'arrivée *</label>
+        {{ form.date_heure_arrivee }}
+      </div>
+      <div class="col-12 col-md-4">
+        <label class="form-label">Mode d'arrivée</label>
+        {{ form.mode_arrivee }}
+      </div>
+      <div class="col-12 col-md-4">
+        <label class="form-label">Triage</label>
+        {{ form.triage }}
+      </div>
+      <div class="col-12">
+        <label class="form-label">Raison / diagnostic</label>
+        {{ form.raison }}
+      </div>
+      <div class="col-12">
+        <label class="form-label">Actions / gestes effectués</label>
+        {{ form.action }}
+      </div>
+      <div class="col-12 col-md-6">
+        <label class="form-label">Décision</label>
+        {{ form.decision }}
+      </div>
+      <div class="col-12 col-md-6">
+        <label class="form-label">Durée</label>
+        {{ form.duree }}
+      </div>
+      <div class="col-12">
+        <label class="form-label">Enregistrement audio</label>
+        {{ form.enregistrement }}
+      </div>
+      <div class="col-12">
+        <div class="form-check">
+          {{ form.patient_anonyme }}
+          <label class="form-check-label">Patient(e) non enregistré(e)</label>
+        </div>
+      </div>
+    </div>
+
+    <div class="d-flex gap-2 mt-4">
+      <button type="submit" class="btn btn-primary">Enregistrer</button>
+      <a href="{% url 'patients_clinician:dossier' patient.pk %}" class="btn btn-outline-secondary">Annuler</a>
+    </div>
+  </form>
+</div>
+{% endblock %}
+

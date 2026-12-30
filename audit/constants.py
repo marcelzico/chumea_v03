@@ -122,4 +122,38 @@ CATEGORIE_GEOGRAPHIE = 'geographie'
 # (CATEGORIE_GEOGRAPHIE, 'Géographie'),
 
 
+# audit/constants.py — ajout à la fin
+
+# ---- Parcours ----
+ACTION_ATU_CREE = 'atu.cree'
+ACTION_ATU_MODIFIE = 'atu.modifie'
+ACTION_ATU_CLOTURE = 'atu.cloture'
+ACTION_ATU_SUPPRIME = 'atu.supprime'
+
+ACTION_ADMISSION_CREE = 'admission.cree'
+ACTION_ADMISSION_MODIFIE = 'admission.modifie'
+ACTION_ADMISSION_VALIDE = 'admission.valide'
+ACTION_ADMISSION_ANNULE = 'admission.annule'
+ACTION_ADMISSION_SUPPRIME = 'admission.supprime'
+
+ACTION_HOSPITALISATION_CREE = 'hospitalisation.cree'
+ACTION_HOSPITALISATION_SORTIE = 'hospitalisation.sortie'
+ACTION_HOSPITALISATION_SUPPRIME = 'hospitalisation.supprime'
+
+ACTION_MOUVEMENT_CREE = 'mouvement.cree'
+
+ACTION_SORTIE_CREE = 'sortie.cree'
+ACTION_SORTIE_SUPPRIME = 'sortie.supprime'
+
+ACTION_DECES_CREE = 'deces.cree'
+ACTION_DECES_MODIFIE = 'deces.modifie'
+ACTION_DECES_SUPPRIME = 'deces.supprime'
+
+CATEGORIE_PARCOURS = 'parcours'
+
+# Ajouter à CATEGORIE_CHOICES :
+# (CATEGORIE_PARCOURS, 'Parcours'),
+
+
+
 

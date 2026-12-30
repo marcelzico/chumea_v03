@@ -1,0 +1,34 @@
+{% extends "parcours/base_parcours.html" %}
+
+{% block title %}{{ titre }}{% endblock %}
+
+{% block parcours_content %}
+<div class="container py-4">
+  <div class="mb-3">
+    <a href="{% url 'parcours_clinician:admission_detail' admission.pk %}" class="btn btn-sm btn-outline-secondary">
+      <i class="bi bi-arrow-left"></i> Retour à l'admission
+    </a>
+  </div>
+
+  <h1 class="h3 mb-4">{{ titre }}</h1>
+
+  <div class="alert alert-light border mb-3">
+    <strong>Admission :</strong> {{ admission.numero_admission }} — {{ admission.patient.nom_complet }}
+  </div>
+
+  <form method="post" novalidate>
+    {% csrf_token %}
+    <div class="row g-3">
+      <div class="col-12 col-md-6">
+        <label class="form-label">Date et heure d'entrée *</label>
+        {{ form.date_heure_entree }}
+      </div>
+    </div>
+    <div class="d-flex gap-2 mt-4">
+      <button type="submit" class="btn btn-primary">Enregistrer</button>
+      <a href="{% url 'parcours_clinician:admission_detail' admission.pk %}" class="btn btn-outline-secondary">Annuler</a>
+    </div>
+  </form>
+</div>
+{% endblock %}
+

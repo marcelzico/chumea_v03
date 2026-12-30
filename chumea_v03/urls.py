@@ -35,6 +35,9 @@ urlpatterns = [
     path('administration/utilisateurs/', include('utilisateur.urls.administrator')),
     path('administration/audit/', include('audit.urls.administrator')),
     
+    path('administration/parcours/', include('parcours.urls.administrator')),
+    path('clinician/parcours/', include('parcours.urls.clinician')),
+    
     # =========================================================================
     # AUTRES APPLICATIONS
     # =========================================================================
@@ -52,3 +55,5 @@ urlpatterns = [
     path('api/geographie/cascade/', include('geographie.urls.api_cascade')),
     path('api/patients/', include('patients.urls.api')),
 ]
+
+    

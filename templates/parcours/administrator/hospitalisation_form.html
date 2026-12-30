@@ -1,0 +1,35 @@
+{% extends "parcours/base_parcours.html" %}
+
+{% block title %}{{ titre }} — Administration{% endblock %}
+
+{% block parcours_content %}
+<div class="container py-4">
+  <div class="mb-3">
+    <a href="{% url 'parcours_admin:hospitalisation_list' %}" class="btn btn-sm btn-outline-secondary">
+      <i class="bi bi-arrow-left"></i> Retour
+    </a>
+  </div>
+  <h1 class="h3 mb-4">{{ titre }}</h1>
+
+  <form method="post" novalidate>
+    {% csrf_token %}
+    {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors|join:" " }}</div>{% endif %}
+
+    <div class="row g-3">
+      <div class="col-12">
+        <label class="form-label">Admission *</label>
+        {{ form.admission }}
+        <div class="form-text">Seules les admissions validées sans hospitalisation active apparaissent.</div>
+      </div>
+      <div class="col-12 col-md-6"><label class="form-label">Date et heure d'entrée *</label>{{ form.date_heure_entree }}</div>
+      <div class="col-12 col-md-6"><label class="form-label">Date et heure de sortie</label>{{ form.date_heure_sortie }}</div>
+    </div>
+
+    <div class="d-flex gap-2 mt-4">
+      <button type="submit" class="btn btn-primary">Enregistrer</button>
+      <a href="{% url 'parcours_admin:hospitalisation_list' %}" class="btn btn-outline-secondary">Annuler</a>
+    </div>
+  </form>
+</div>
+{% endblock %}
+

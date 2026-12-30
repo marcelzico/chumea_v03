@@ -1,0 +1,87 @@
+{% extends "parcours/base_parcours.html" %}
+
+{% block title %}Épisode ATU{% endblock %}
+
+{% block parcours_content %}
+<div class="container py-4">
+
+  <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+    <a href="{% url 'parcours_admin:atu_list' %}" class="btn btn-sm btn-outline-secondary">
+      <i class="bi bi-arrow-left"></i> Retour
+    </a>
+    <div class="d-flex gap-2 flex-wrap">
+      {% if episode.statut_episode == 'en_cours' %}
+        <form method="post" action="{% url 'parcours_admin:atu_cloture' episode.pk %}" class="d-inline">
+          {% csrf_token %}
+          <button type="submit" class="btn btn-sm btn-success">Clôturer</button>
+        </form>
+      {% endif %}
+      <a href="{% url 'parcours_admin:atu_update' episode.pk %}" class="btn btn-sm btn-outline-primary">Modifier</a>
+      <a href="{% url 'parcours_admin:atu_delete' episode.pk %}" class="btn btn-sm btn-outline-danger">Supprimer</a>
+    </div>
+  </div>
+
+  <div class="card mb-3">
+    <div class="card-body">
+      <h1 class="h4 mb-3">
+        Épisode ATU
+        {% if episode.patient %}
+          — {{ episode.patient.nom_complet }}
+          <span class="badge bg-secondary">{{ episode.patient.numero_patient }}</span>
+        {% else %}
+          — <span class="fst-italic">Patient anonyme</span>
+        {% endif %}
+      </h1>
+
+      <dl class="row mb-0">
+        <dt class="col-4 col-md-2">Arrivée</dt>
+        <dd class="col-8 col-md-4">{{ episode.date_heure_arrivee|date:"d/m/Y H:i" }}</dd>
+        <dt class="col-4 col-md-2">Mode d'arrivée</dt>
+        <dd class="col-8 col-md-4">{{ episode.get_mode_arrivee_display|default:"—" }}</dd>
+
+        <dt class="col-4 col-md-2">Triage</dt>
+        <dd class="col-8 col-md-4">{{ episode.get_triage_display|default:"—" }}</dd>
+        <dt class="col-4 col-md-2">Statut</dt>
+        <dd class="col-8 col-md-4">{{ episode.get_statut_episode_display }}</dd>
+
+        <dt class="col-4 col-md-2">Décision</dt>
+        <dd class="col-8 col-md-4">{{ episode.get_decision_display|default:"—" }}</dd>
+        <dt class="col-4 col-md-2">Clôture</dt>
+        <dd class="col-8 col-md-4">{{ episode.date_heure_cloture|date:"d/m/Y H:i"|default:"—" }}</dd>
+
+        <dt class="col-4 col-md-2">Raison</dt>
+        <dd class="col-8 col-md-10">{{ episode.raison|default:"—"|linebreaksbr }}</dd>
+
+        <dt class="col-4 col-md-2">Actions</dt>
+        <dd class="col-8 col-md-10">{{ episode.action|default:"—"|linebreaksbr }}</dd>
+
+        {% if episode.enregistrement %}
+          <dt class="col-4 col-md-2">Enregistrement</dt>
+          <dd class="col-8 col-md-10">
+            <audio controls src="{{ episode.enregistrement.url }}" class="w-100"></audio>
+          </dd>
+        {% endif %}
+      </dl>
+    </div>
+  </div>
+
+  {% if episode.admissions.all %}
+    <div class="card mb-3">
+      <div class="card-header">Admissions liées</div>
+      <ul class="list-group list-group-flush">
+        {% for a in episode.admissions.all %}
+          <li class="list-group-item">
+            <a href="{% url 'parcours_admin:admission_detail' a.pk %}">
+              {{ a.numero_admission }}
+            </a>
+            — {{ a.date_heure_admission|date:"d/m/Y H:i" }}
+            {% include "parcours/_partials/_statut_badge.html" with statut=a.statut %}
+          </li>
+        {% endfor %}
+      </ul>
+    </div>
+  {% endif %}
+
+</div>
+{% endblock %}
+

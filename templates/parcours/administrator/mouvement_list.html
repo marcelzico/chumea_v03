@@ -1,0 +1,57 @@
+{% extends "parcours/base_parcours.html" %}
+
+{% block title %}Mouvements — Administration{% endblock %}
+
+{% block parcours_content %}
+<div class="container-fluid py-4">
+
+  <nav class="mb-3">
+    <ul class="nav nav-pills">
+      <li class="nav-item"><a class="nav-link" href="{% url 'parcours_admin:atu_list' %}">Épisodes ATU</a></li>
+      <li class="nav-item"><a class="nav-link" href="{% url 'parcours_admin:admission_list' %}">Admissions</a></li>
+      <li class="nav-item"><a class="nav-link" href="{% url 'parcours_admin:hospitalisation_list' %}">Hospitalisations</a></li>
+      <li class="nav-item"><a class="nav-link active" href="{% url 'parcours_admin:mouvement_list' %}">Mouvements</a></li>
+      <li class="nav-item"><a class="nav-link" href="{% url 'parcours_admin:sortie_list' %}">Sorties</a></li>
+      <li class="nav-item"><a class="nav-link" href="{% url 'parcours_admin:deces_list' %}">Décès</a></li>
+    </ul>
+  </nav>
+
+  <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+    <h1 class="h3 mb-0">Mouvements</h1>
+    <a href="{% url 'parcours_admin:mouvement_create' %}" class="btn btn-primary">
+      <i class="bi bi-plus-lg"></i> Nouveau mouvement
+    </a>
+  </div>
+
+  <div class="card">
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0">
+        <thead class="table-light">
+          <tr><th>Date</th><th>Type</th><th>Admission</th><th>Patient</th><th>Nouveau service</th><th>Nouveau lit</th></tr>
+        </thead>
+        <tbody>
+          {% for m in mouvements %}
+            <tr>
+              <td>{{ m.date_heure|date:"d/m/Y H:i" }}</td>
+              <td>{{ m.get_type_mouvement_display }}</td>
+              <td>
+                <a href="{% url 'parcours_admin:admission_detail' m.admission.pk %}">
+                  {{ m.admission.numero_admission }}
+                </a>
+              </td>
+              <td>{{ m.admission.patient.nom_complet }}</td>
+              <td>{{ m.nouveau_service.nom|default:"—" }}</td>
+              <td>{{ m.nouveau_lit.numero|default:"—" }}</td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="6" class="text-center text-muted py-4">Aucun mouvement.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  {% include "parcours/_partials/_pagination.html" %}
+</div>
+{% endblock %}
+

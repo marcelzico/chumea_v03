@@ -1,1 +1,47 @@
-{% include "patients/clinician/_modules/_module_placeholder.html" with message="Le module Admissions sera connecté ici. Il listera les admissions du patient dans les services accessibles à l'utilisateur." %}
+{# _module_admission.html — à inclure dans dossier_clinique.html #}
+<div class="card">
+  <div class="card-header d-flex justify-content-between align-items-center">
+    <span><i class="bi bi-hospital"></i> Parcours / Admissions</span>
+    <div class="d-flex gap-1">
+      <a href="{% url 'parcours_clinician:atu_create' patient.pk %}"
+         class="btn btn-sm btn-outline-primary">+ ATU</a>
+      <a href="{% url 'parcours_clinician:admission_create' patient.pk %}"
+         class="btn btn-sm btn-primary">+ Admission</a>
+    </div>
+  </div>
+  <div class="card-body">
+    {% if admissions_patient %}
+      <div class="list-group list-group-flush">
+        {% for a in admissions_patient %}
+          <a href="{% url 'parcours_clinician:admission_detail' a.pk %}"
+             class="list-group-item list-group-item-action px-0">
+            <div class="d-flex justify-content-between align-items-start">
+              <div>
+                <strong>{{ a.numero_admission }}</strong>
+                <span class="badge bg-secondary">{{ a.date_heure_admission|date:"d/m/Y" }}</span>
+                <div class="small text-muted">
+                  {{ a.service.nom|default:"—" }}
+                  {% if a.unite %} · {{ a.unite.nom }}{% endif %}
+                  {% if a.lit %} · Lit {{ a.lit.numero }}{% endif %}
+                </div>
+              </div>
+              <div>
+                {% if a.statut == 'valide' %}
+                  <span class="badge bg-success">Validé</span>
+                {% elif a.statut == 'en_attente' %}
+                  <span class="badge bg-warning text-dark">En attente</span>
+                {% elif a.statut == 'annule' %}
+                  <span class="badge bg-danger">Annulé</span>
+                {% else %}
+                  <span class="badge bg-secondary">Brouillon</span>
+                {% endif %}
+              </div>
+            </div>
+          </a>
+        {% endfor %}
+      </div>
+    {% else %}
+      <p class="text-muted mb-0">Aucune admission pour ce patient.</p>
+    {% endif %}
+  </div>
+</div>

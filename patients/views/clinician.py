@@ -78,7 +78,21 @@ class DossierCliniquePatientView(ClinicianRequiredMixin, DetailView):
         patient = self.object
         ctx['acces_complet'] = patient_acces_clinique_complet(self.request.user, patient)
         ctx['peut_modifier'] = patient_peut_etre_modifie(self.request.user, patient)
-        # Couche 1 : toujours visible
+
+        if ctx['acces_complet']:
+            ctx['contacts'] = patient.contacts.filter(is_deleted=False)
+            ctx['documents'] = patient.documents.filter(is_deleted=False)
+            ctx['medecins_referents'] = patient.medecins_referents.filter(
+                actif=True, is_deleted=False,
+            )
+
+            # ---- NOUVEAU : admissions du patient ----
+            from parcours.models import Admission
+            ctx['admissions_patient'] = Admission.objects.filter(
+                patient=patient, is_deleted=False,
+            ).select_related('service', 'unite', 'lit').order_by('-date_heure_admission')[:10]
+
+
         ctx['identite'] = {
             'numero_patient': patient.numero_patient,
             'nom_complet': patient.nom_complet,
@@ -88,13 +102,7 @@ class DossierCliniquePatientView(ClinicianRequiredMixin, DetailView):
             'telephone': patient.telephone,
             'adresse': patient.fokontany_affiche,
         }
-        # Couches 2/3/4 : seulement si accès complet
-        if ctx['acces_complet']:
-            ctx['contacts'] = patient.contacts.filter(is_deleted=False)
-            ctx['documents'] = patient.documents.filter(is_deleted=False)
-            ctx['medecins_referents'] = patient.medecins_referents.filter(
-                actif=True, is_deleted=False,
-            )
+        
         return ctx
 
 

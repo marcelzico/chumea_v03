@@ -1,0 +1,76 @@
+{% extends "parcours/base_parcours.html" %}
+
+{% block title %}{{ titre }} — Administration{% endblock %}
+
+{% block parcours_content %}
+<div class="container py-4">
+  <div class="mb-3">
+    <a href="{% url 'parcours_admin:admission_list' %}" class="btn btn-sm btn-outline-secondary">
+      <i class="bi bi-arrow-left"></i> Retour
+    </a>
+  </div>
+
+  <h1 class="h3 mb-4">{{ titre }}</h1>
+
+  <form method="post" novalidate>
+    {% csrf_token %}
+    {% if form.non_field_errors %}
+      <div class="alert alert-danger">{{ form.non_field_errors|join:" " }}</div>
+    {% endif %}
+
+    <div class="card mb-3">
+      <div class="card-header">Patient et origine</div>
+      <div class="card-body">
+        <div class="row g-3">
+          <div class="col-12 col-md-6">
+            <label class="form-label">Patient *</label>
+            {{ form.patient }}
+          </div>
+          <div class="col-12 col-md-6">
+            <label class="form-label">Date et heure d'admission *</label>
+            {{ form.date_heure_admission }}
+          </div>
+          <div class="col-12 col-md-6">
+            <label class="form-label">Épisode ATU (optionnel)</label>
+            {{ form.episode_atu }}
+            <div class="form-text">Laisser vide pour une admission directe.</div>
+          </div>
+          <div class="col-12 col-md-6">
+            <label class="form-label">Visite (optionnel)</label>
+            {{ form.visite }}
+            <div class="form-text">Renseigné si l'admission découle d'une consultation.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card mb-3">
+      <div class="card-header">Service et emplacement</div>
+      <div class="card-body">
+        <div class="row g-3">
+          <div class="col-12 col-md-6"><label class="form-label">Service *</label>{{ form.service }}</div>
+          <div class="col-12 col-md-6"><label class="form-label">Unité</label>{{ form.unite }}</div>
+          <div class="col-12 col-md-6"><label class="form-label">Chambre</label>{{ form.chambre }}</div>
+          <div class="col-12 col-md-6"><label class="form-label">Lit</label>{{ form.lit }}</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card mb-3">
+      <div class="card-header">Motif et demandeur</div>
+      <div class="card-body">
+        <div class="row g-3">
+          <div class="col-12"><label class="form-label">Motif d'admission</label>{{ form.motif_admission }}</div>
+          <div class="col-12 col-md-6"><label class="form-label">Médecin demandeur</label>{{ form.id_medecin_demandeur }}</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="d-flex gap-2">
+      <button type="submit" class="btn btn-primary">Enregistrer</button>
+      <a href="{% url 'parcours_admin:admission_list' %}" class="btn btn-outline-secondary">Annuler</a>
+    </div>
+  </form>
+</div>
+{% endblock %}
+

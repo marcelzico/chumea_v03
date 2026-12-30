@@ -43,7 +43,7 @@
       <hr class="my-1">
       <div class="text-muted small px-3 py-1 text-uppercase">Modules cliniques</div>
       {# Ces entrées seront activées au fur et à mesure des apps futures #}
-      <a class="nav-link disabled" href="#"><i class="bi bi-hospital"></i> Admissions <span class="badge bg-light text-dark ms-2">bientôt</span></a>
+      <a class="nav-link" href="#"><i class="bi bi-hospital"></i> Admissions <span class="badge bg-light text-dark ms-2">bientôt</span></a>
       <a class="nav-link disabled" href="#"><i class="bi bi-clipboard-pulse"></i> Consultations</a>
       <a class="nav-link disabled" href="#"><i class="bi bi-journal-medical"></i> Observations</a>
       <a class="nav-link disabled" href="#"><i class="bi bi-capsule"></i> Traitements</a>
@@ -186,7 +186,7 @@
     {% endif %}
 
     {# ============ PLACEHOLDER POUR FUTURS MODULES ============ #}
-    <section id="admission" class="dossier-section d-none">
+    <section id="admission" class="dossier-section">
       {% include "patients/clinician/_modules/_module_admission.html" %}
     </section>
     <section id="consultation" class="dossier-section d-none">

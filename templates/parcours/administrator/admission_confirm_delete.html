@@ -1,0 +1,25 @@
+{% extends "parcours/base_parcours.html" %}
+
+{% block title %}Supprimer {{ admission.numero_admission }}{% endblock %}
+
+{% block parcours_content %}
+<div class="container py-5">
+  <div class="card border-danger mx-auto" style="max-width: 560px;">
+    <div class="card-header bg-danger-subtle text-danger-emphasis">
+      <i class="bi bi-exclamation-triangle"></i> Suppression
+    </div>
+    <div class="card-body">
+      <p>Supprimer l'admission <strong>{{ admission.numero_admission }}</strong> ?</p>
+      <p class="text-muted small">
+        La suppression sera refusée si l'admission est validée.
+      </p>
+      <form method="post" class="d-flex gap-2">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-danger">Supprimer</button>
+        <a href="{% url 'parcours_admin:admission_detail' admission.pk %}" class="btn btn-outline-secondary">Annuler</a>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}
+

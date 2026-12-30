@@ -57,7 +57,8 @@ INSTALLED_APPS = [
     'comptes',
     'dashboard',
     'audit',
-    
+    'consultations',
+    'parcours',
     
 ]
 

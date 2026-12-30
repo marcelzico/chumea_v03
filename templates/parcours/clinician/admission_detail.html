@@ -1,0 +1,149 @@
+{% extends "parcours/base_parcours.html" %}
+
+{% block title %}Admission {{ admission.numero_admission }}{% endblock %}
+
+{% block parcours_content %}
+<div class="container py-4">
+
+  <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+    <a href="{% url 'patients_clinician:dossier' admission.patient.pk %}" class="btn btn-sm btn-outline-secondary">
+      <i class="bi bi-arrow-left"></i> Dossier patient
+    </a>
+    <div class="d-flex gap-2 flex-wrap">
+      {% if peut_valider and admission.statut == 'en_attente' %}
+        <form method="post" action="{% url 'parcours_clinician:admission_valider' admission.pk %}" class="d-inline">
+          {% csrf_token %}
+          <button type="submit" class="btn btn-sm btn-success">
+            <i class="bi bi-check2"></i> Valider
+          </button>
+        </form>
+      {% endif %}
+    </div>
+  </div>
+
+  {# ---- Résumé admission ---- #}
+  <div class="card mb-4">
+    <div class="card-body">
+      <div class="row">
+        <div class="col-12 col-md-8">
+          <h1 class="h4 mb-1">Admission {{ admission.numero_admission }}</h1>
+          <div class="text-muted">
+            {{ admission.patient.nom_complet }}
+            <span class="badge bg-secondary ms-2">{{ admission.patient.numero_patient }}</span>
+          </div>
+        </div>
+        <div class="col-12 col-md-4 text-md-end mt-3 mt-md-0">
+          {% include "parcours/_partials/_statut_badge.html" with statut=admission.statut %}
+          <div class="small text-muted mt-2">
+            {{ admission.date_heure_admission|date:"d/m/Y H:i" }}
+          </div>
+        </div>
+      </div>
+      <hr>
+      <dl class="row mb-0 small">
+        <dt class="col-4 col-md-2">Service</dt>
+        <dd class="col-8 col-md-4">{{ admission.service.nom|default:"—" }}</dd>
+        <dt class="col-4 col-md-2">Unité</dt>
+        <dd class="col-8 col-md-4">{{ admission.unite.nom|default:"—" }}</dd>
+        <dt class="col-4 col-md-2">Chambre</dt>
+        <dd class="col-8 col-md-4">{{ admission.chambre.nom|default:"—" }}</dd>
+        <dt class="col-4 col-md-2">Lit</dt>
+        <dd class="col-8 col-md-4">{{ admission.lit.numero|default:"—" }}</dd>
+        <dt class="col-4 col-md-2">Motif</dt>
+        <dd class="col-8 col-md-10">{{ admission.motif_admission|default:"—"|linebreaksbr }}</dd>
+      </dl>
+    </div>
+  </div>
+
+  {# ---- Actions cliniques ---- #}
+  <div class="row g-3 mb-4">
+    <div class="col-12 col-md-3">
+      <a href="{% url 'parcours_clinician:hospitalisation_create' admission.pk %}"
+         class="btn btn-outline-primary w-100">
+        <i class="bi bi-hospital"></i> Hospitalisation
+      </a>
+    </div>
+    <div class="col-12 col-md-3">
+      <a href="{% url 'parcours_clinician:mouvement_create' admission.pk %}"
+         class="btn btn-outline-secondary w-100">
+        <i class="bi bi-arrow-left-right"></i> Mouvement
+      </a>
+    </div>
+    <div class="col-12 col-md-3">
+      <a href="{% url 'parcours_clinician:sortie_create' admission.pk %}"
+         class="btn btn-outline-success w-100">
+        <i class="bi bi-box-arrow-right"></i> Sortie
+      </a>
+    </div>
+    <div class="col-12 col-md-3">
+      <a href="{% url 'parcours_clinician:deces_create' admission.pk %}"
+         class="btn btn-outline-danger w-100">
+        <i class="bi bi-heartbreak"></i> Décès
+      </a>
+    </div>
+  </div>
+
+  {# ---- Hospitalisations ---- #}
+  <div class="card mb-4">
+    <div class="card-header">Hospitalisations</div>
+    <ul class="list-group list-group-flush">
+      {% for h in hospitalisations %}
+        <li class="list-group-item">
+          {{ h.date_heure_entree|date:"d/m/Y H:i" }}
+          {% if h.date_heure_sortie %}
+            → {{ h.date_heure_sortie|date:"d/m/Y H:i" }}
+            <span class="badge bg-secondary">Sortie</span>
+          {% else %}
+            <span class="badge bg-success">Active</span>
+          {% endif %}
+        </li>
+      {% empty %}
+        <li class="list-group-item text-muted">Aucune hospitalisation.</li>
+      {% endfor %}
+    </ul>
+  </div>
+
+  {# ---- Mouvements ---- #}
+  {% if mouvements %}
+    <div class="card mb-4">
+      <div class="card-header">Mouvements</div>
+      <div class="table-responsive">
+        <table class="table table-sm mb-0">
+          <thead class="table-light">
+            <tr><th>Date</th><th>Type</th><th>Nouveau service</th><th>Nouveau lit</th><th>Motif</th></tr>
+          </thead>
+          <tbody>
+            {% for m in mouvements %}
+              <tr>
+                <td>{{ m.date_heure|date:"d/m/Y H:i" }}</td>
+                <td>{{ m.get_type_mouvement_display }}</td>
+                <td>{{ m.nouveau_service.nom|default:"—" }}</td>
+                <td>{{ m.nouveau_lit.numero|default:"—" }}</td>
+                <td>{{ m.motif|default:"—" }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  {% endif %}
+
+  {# ---- Sorties ---- #}
+  {% if sorties %}
+    <div class="card mb-4">
+      <div class="card-header">Sorties</div>
+      <ul class="list-group list-group-flush">
+        {% for s in sorties %}
+          <li class="list-group-item">
+            <strong>{{ s.get_type_sortie_display }}</strong>
+            — {{ s.date_heure|date:"d/m/Y H:i" }}
+            {% if s.diagnostic %}<div class="small">{{ s.diagnostic|linebreaksbr }}</div>{% endif %}
+          </li>
+        {% endfor %}
+      </ul>
+    </div>
+  {% endif %}
+
+</div>
+{% endblock %}
+
