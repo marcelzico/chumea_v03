@@ -1,5 +1,5 @@
 from django.urls import path
-from . import views_web as v
+from ..views import views_web as v
 
 app_name = 'etablissements_web'
 

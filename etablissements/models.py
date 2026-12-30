@@ -84,6 +84,11 @@ class Chambre(BaseModel):
         Service, on_delete=models.CASCADE, related_name='chambres',
         verbose_name='Service',
     )
+    unite = models.ForeignKey(
+        Unite, on_delete=models.SET_NULL, null=True, blank=True,
+        related_name='chambres',
+        verbose_name='Unité',
+    )
     numero = models.CharField(max_length=32, verbose_name='Numéro')
     etage = models.CharField(max_length=16, blank=True, verbose_name='Étage')
     capacite = models.PositiveSmallIntegerField(default=1, verbose_name='Capacité')
@@ -147,25 +152,26 @@ class Lit(BaseModel):
         Chambre, on_delete=models.SET_NULL,
         null=True, blank=True, related_name='lits', verbose_name='Chambre',
     )
-    nom = models.CharField(max_length=32, verbose_name='Numéro de lit')
+    numero = models.CharField(max_length=32, verbose_name='Numéro de lit')
     statut = models.ForeignKey(
         StatutLit, on_delete=models.SET_NULL,
         null=True, blank=True, related_name='lits', verbose_name='Statut',
     )
-
+    notes = models.TextField(blank=True, null=True, verbose_name="Notes")
+    
     class Meta(BaseModel.Meta):
         verbose_name = 'Lit'
         verbose_name_plural = 'Lits'
-        ordering = ['service', 'chambre', 'nom']
+        ordering = ['service', 'chambre', 'numero']
         constraints = [
             models.UniqueConstraint(
-                fields=['service', 'chambre', 'nom'],
+                fields=['service', 'chambre', 'numero'],
                 name='unique_lit_par_chambre',
             ),
         ]
 
     def __str__(self):
-        return f"Lit {self.nom} — {self.service.nom}"
+        return f"Lit {self.numero} — {self.service.nom}"
 
     @property
     def patient_affecte(self):

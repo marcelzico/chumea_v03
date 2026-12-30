@@ -1,7 +1,7 @@
 from django import forms
 
 from core.forms import BootstrapFormMixin, make_inline_formset
-from .models import (
+from ..models import (
     Hopital, Service, Chambre, Materiel,
     StatutLit, Module, Action, Unite, Lit
 )
@@ -75,7 +75,7 @@ class StatutLitForm(BootstrapFormMixin, forms.ModelForm):
 class LitForm(BootstrapFormMixin, forms.ModelForm):
     class Meta:
         model = Lit
-        fields = ['service', 'chambre', 'nom', 'statut']
+        fields = ['service', 'chambre', 'numero', 'statut']
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -281,7 +281,7 @@ class UniteImportForm(BootstrapFormMixin, forms.ModelForm):
 class LitImportForm(BootstrapFormMixin, forms.ModelForm):
     class Meta:
         model = Lit
-        fields = ['service', 'nom', 'statut']
+        fields = ['service', 'numero', 'statut']
         
 class UniteImportForm(BootstrapFormMixin, forms.ModelForm):
     class Meta:

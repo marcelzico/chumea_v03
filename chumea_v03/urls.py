@@ -40,12 +40,13 @@ urlpatterns = [
     # =========================================================================
     path('utilisateur/', include('utilisateur.urls.urls')),
     path('geographie/', include('geographie.urls_web', namespace='geographie_web')),
-    path('etablissements/', include('etablissements.urls_web')),
+    path('etablissements/', include('etablissements.urls.urls_web')),
+    path('administration/etablissements/', include('etablissements.urls.administrator')),
 
     # =========================================================================
     # APIs
     # =========================================================================
-    path('api/etablissements/', include('etablissements.urls')),
+    path('api/etablissements/', include('etablissements.urls.urls')),
     path('api/permissions/', include('permissions.urls')),
     # path('api/geographie/', include('geographie.urls')),
     path('api/geographie/cascade/', include('geographie.urls.api_cascade')),

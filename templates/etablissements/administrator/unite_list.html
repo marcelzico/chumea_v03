@@ -1,0 +1,112 @@
+{% extends "etablissements/base_etablissement.html" %}
+
+{% block title %}Unités — Administration{% endblock %}
+
+{% block etablissement_content %}
+<div class="container-fluid py-4">
+
+  <nav class="mb-3">
+    <ul class="nav nav-pills">
+      <li class="nav-item"><a class="nav-link" href="{% url 'etablissements_admin:hopital_list' %}"><i class="bi bi-hospital"></i> Hôpitaux</a></li>
+      <li class="nav-item"><a class="nav-link" href="{% url 'etablissements_admin:service_list' %}"><i class="bi bi-building-add"></i> Services</a></li>
+      <li class="nav-item"><a class="nav-link active" href="{% url 'etablissements_admin:unite_list' %}"><i class="bi bi-diagram-3"></i> Unités</a></li>
+      <li class="nav-item"><a class="nav-link" href="{% url 'etablissements_admin:chambre_list' %}"><i class="bi bi-door-closed"></i> Chambres</a></li>
+      <li class="nav-item"><a class="nav-link" href="{% url 'etablissements_admin:lit_list' %}"><i class="bi bi-bed"></i> Lits</a></li>
+    </ul>
+  </nav>
+
+  <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+    <h1 class="h3 mb-0">unites</h1>
+    <a href="{% url 'etablissements_admin:unite_create' %}" class="btn btn-primary">
+      <i class="bi bi-plus-lg"></i> Nouveau unité
+    </a>
+  </div>
+
+  <form method="get" class="card mb-3">
+    <div class="card-body">
+      <div class="row g-2">
+        <div class="col-12 col-md-6">
+          <input type="text" name="q" value="{{ filtres.q }}"
+                class="form-control"
+                placeholder="Nom, code, service, hôpital…">
+        </div>
+        <div class="col-12 col-md-4">
+          <select name="service" class="form-select">
+            <option value="">— Service —</option>
+            {% for s in services_choices %}
+              <option value="{{ s.pk }}"
+                      {% if filtres.service == s.pk|stringformat:"s" %}selected{% endif %}>
+                {{ s.hopital.nom }} — {{ s.nom }}
+              </option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="col-12 col-md-2 d-flex gap-1">
+          <button type="submit" class="btn btn-outline-secondary flex-grow-1">Filtrer</button>
+          {% if filtres.q or filtres.service %}
+            <a href="{% url 'etablissements_admin:unite_list' %}"
+              class="btn btn-outline-secondary" title="Effacer">
+              <i class="bi bi-x-lg"></i>
+            </a>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </form>
+
+  <div class="card">
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0">
+        <thead class="table-light">
+          <tr>
+            <th>Service</th>
+            <th>Nom</th>
+            <th>Code</th>
+            <th>Opérationnelle</th>
+            <th>Chambres</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for s in unites %}
+            <tr>
+              <td>{{ s.service.nom }}</td>
+              <td><strong>{{ s.nom }}</strong></td>
+              <td><code>{{ s.code }}</code></td>
+              <td>
+                
+                {% if s.operationel %}
+                  Oui
+                {% else %}
+                  Non
+                {% endif %}
+              </td>
+              <td>
+                <a href="{% url 'etablissements_admin:chambre_list' %}?unite={{ s.pk }}"
+                   class="badge bg-primary text-decoration-none">
+                  {{ s.chambre.count|default:"0" }} chambre(s)
+                </a>
+              </td>
+              <td class="text-end">
+                <a href="{% url 'etablissements_admin:unite_update' s.pk %}"
+                   class="btn btn-sm btn-outline-secondary">Modifier</a>
+                <a href="{% url 'etablissements_admin:unite_delete' s.pk %}"
+                   class="btn btn-sm btn-outline-danger">Supprimer</a>
+              </td>
+            </tr>
+          {% empty %}
+            <tr>
+              <td colspan="6" class="text-center text-muted py-4">
+                Aucun unite.
+                <a href="{% url 'etablissements_admin:unite_create' %}">Créer le premier</a>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  {% include "etablissements/_partials/_pagination.html" %}
+</div>
+{% endblock %}
+

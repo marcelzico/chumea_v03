@@ -47,8 +47,8 @@ class StatutLitAdmin(BaseModelAdmin):
     
 @admin.register(Lit)
 class LitAdmin(BaseModelAdmin):
-    list_display = ('service', 'chambre', 'nom', 'statut', 'is_deleted')
-    list_filter = ('nom',)
+    list_display = ('service', 'chambre', 'numero', 'statut', 'is_deleted')
+    list_filter = ('numero',)
 
 
 @admin.register(Module)

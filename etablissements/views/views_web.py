@@ -14,11 +14,11 @@ from core.imports import (
     valider_import, executer_import,
     exporter_csv, exporter_xlsx, exporter_lignes,
 )
-from .models import (
+from ..models import (
     Hopital, Service, Chambre, Materiel,
     StatutLit, Module, Action, Unite, Lit
 )
-from .forms import (
+from ..forms.forms import (
     HopitalForm, ServiceForm, ChambreForm, MaterielForm,
     StatutLitForm, UniteForm, LitForm,
     ModuleForm, ActionForm,

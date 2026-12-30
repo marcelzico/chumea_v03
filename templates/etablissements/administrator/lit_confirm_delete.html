@@ -1,0 +1,27 @@
+{% extends "etablissements/base_etablissement.html" %}
+
+{% block title %}Supprimer {{ lit.nom }}{% endblock %}
+
+{% block etablissement_content %}
+<div class="container py-5">
+  <div class="card border-danger mx-auto" style="max-width: 560px;">
+    <div class="card-header bg-danger-subtle text-danger-emphasis">
+      <i class="bi bi-exclamation-triangle"></i> Suppression
+    </div>
+    <div class="card-body">
+      <p>Supprimer le lit <strong>{{ lit.numero }}</strong>
+        ({{ lit.chambre.numero }}) ?</p>
+      <p class="text-muted small">
+        La suppression sera refusée si des profils actifs ou le statut est occupé.
+      </p>
+      <form method="post" class="d-flex gap-2">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-danger">Supprimer</button>
+        <a href="{% url 'etablissements_admin:lit_list' %}"
+           class="btn btn-outline-secondary">Annuler</a>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}
+

@@ -1,0 +1,28 @@
+{% extends "etablissements/base_etablissement.html" %}
+
+{% block title %}Supprimer {{ hopital.nom }}{% endblock %}
+
+{% block etablissement_content %}
+<div class="container py-5">
+  <div class="card border-danger mx-auto" style="max-width: 560px;">
+    <div class="card-header bg-danger-subtle text-danger-emphasis">
+      <i class="bi bi-exclamation-triangle"></i> Suppression
+    </div>
+    <div class="card-body">
+      <p>Supprimer l'hôpital <strong>{{ hopital.nom }}</strong> ?</p>
+      <p class="text-muted small">
+        Cette action est un soft delete. Si l'hôpital contient des services
+        actifs, la suppression sera refusée.
+      </p>
+      <form method="post" class="d-flex gap-2">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-danger">Supprimer</button>
+        <a href="{% url 'etablissements_admin:hopital_list' %}"
+           class="btn btn-outline-secondary">Annuler</a>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+

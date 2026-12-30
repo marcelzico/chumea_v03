@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}Chapbre — CHUMEA{% endblock %}
+{% block content %}
+<h1 class="h3 mb-3">{{ titre|default:"Chambre" }}</h1>
+<form method="post" novalidate>
+  {% csrf_token %}
+  <div class="card">
+    <div class="card-body row g-3">
+      <div class="col-md-6"><label class="form-label">{{ form.service.label }} *</label>{{ form.service }}</div>
+      <div class="col-md-6"><label class="form-label">{{ form.unite.label }} *</label>{{ form.unite }}</div>
+      <div class="col-md-6"><label class="form-label">{{ form.numero.label }} *</label>{{ form.numero }}</div>
+      <div class="col-md-6"><label class="form-label">{{ form.etage.label }}</label>{{ form.etage }}</div>
+      <div class="col-md-6"><label class="form-label">{{ form.operationel.label }}</label>{{ form.operationel }}</div>
+      <div class="col-12"><label class="form-label">{{ form.capacite.label }}</label>{{ form.capacite }}</div>
+    </div>
+    <div class="card-footer d-flex justify-content-end gap-2">
+      <a href="{% url 'etablissements_admin:chambre_list' %}" class="btn btn-outline-secondary">Annuler</a>
+      <button type="submit" class="btn btn-primary"><i class="bi bi-check-lg me-1"></i>Enregistrer</button>
+    </div>
+  </div>
+</form>
+{% endblock %}
+

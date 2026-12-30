@@ -1,6 +1,6 @@
 from rest_framework.routers import DefaultRouter
 
-from .views import (
+from ..views.views import (
     HopitalViewSet, ServiceViewSet, ChambreViewSet, MaterielViewSet,
     StatutLitViewSet, UniteViewSet, LitViewSet,
     ModuleViewSet, ActionViewSet,

@@ -1,10 +1,10 @@
 from rest_framework import viewsets, permissions
 
-from .models import (
+from ..models import (
     Hopital, Service, Chambre, Materiel, 
     StatutLit, Module, Action, Unite, Lit
 )
-from .serializers import (
+from ..serializers import (
     HopitalSerializer, ServiceSerializer, ChambreSerializer, MaterielSerializer,
     StatutLitSerializer, UniteSerializer, LitSerializer,
     ModuleSerializer, ActionSerializer,

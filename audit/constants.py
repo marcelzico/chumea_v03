@@ -58,3 +58,38 @@ NIVEAU_CHOICES = [
     (NIVEAU_CRITICAL, 'Critique'),
 ]
 
+
+# =============================================================================
+# Établissements
+# =============================================================================
+ACTION_HOPITAL_CREE = 'hopital.cree'
+ACTION_HOPITAL_MODIFIE = 'hopital.modifie'
+ACTION_HOPITAL_SUPPRIME = 'hopital.supprime'
+
+ACTION_SERVICE_CREE = 'service.cree'
+ACTION_SERVICE_MODIFIE = 'service.modifie'
+ACTION_SERVICE_SUPPRIME = 'service.supprime'
+
+ACTION_UNITE_CREE = 'unite.cree'
+ACTION_UNITE_MODIFIE = 'unite.modifie'
+ACTION_UNITE_SUPPRIME = 'unite.supprime'
+
+ACTION_CHAMBRE_CREE = 'chambre.cree'
+ACTION_CHAMBRE_MODIFIE = 'chambre.modifie'
+ACTION_CHAMBRE_SUPPRIME = 'chambre.supprime'
+
+ACTION_LIT_CREE = 'lit.cree'
+ACTION_LIT_MODIFIE = 'lit.modifie'
+ACTION_LIT_SUPPRIME = 'lit.supprime'
+
+CATEGORIE_ETABLISSEMENT = 'etablissement'
+
+# Ajoutez CATEGORIE_ETABLISSEMENT à CATEGORIE_CHOICES :
+# CATEGORIE_CHOICES = [
+#     (CATEGORIE_PATIENT, 'Patients'),
+#     (CATEGORIE_UTILISATEUR, 'Utilisateurs'),
+#     (CATEGORIE_PROFIL, 'Profils'),
+#     (CATEGORIE_AUTH, 'Authentification'),
+#     (CATEGORIE_ETABLISSEMENT, 'Établissements'),
+# ]
+
