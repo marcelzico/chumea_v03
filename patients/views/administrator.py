@@ -48,7 +48,14 @@ from patients.services.export_csv import generer_csv_patients
 
 from dateutil.relativedelta import relativedelta
 
-
+from audit.services import log_evenement
+from audit.constants import (
+    ACTION_PATIENT_CREE, ACTION_PATIENT_MODIFIE, ACTION_PATIENT_SUPPRIME,
+    ACTION_PATIENT_IMPORT_CSV, ACTION_PATIENT_EXPORT_CSV,
+    ACTION_PATIENT_ACTION_GROUPE,
+    CATEGORIE_PATIENT,
+    NIVEAU_INFO, NIVEAU_WARNING,
+)
 
 # =============================================================================
 # Helpers internes
@@ -305,8 +312,16 @@ class PatientAdministratorCreateView(
     success_url = reverse_lazy('patients_admin:list')
 
     def form_valid(self, form):
+        response = super().form_valid(form)
+        log_evenement(
+            request=self.request,
+            action=ACTION_PATIENT_CREE,
+            categorie=CATEGORIE_PATIENT,
+            cible=self.object,
+            metadata={'numero_patient': self.object.numero_patient},
+        )
         messages.success(self.request, "Patient créé avec succès.")
-        return super().form_valid(form)
+        return response
 
 
 class PatientAdministratorUpdateView(
@@ -318,8 +333,16 @@ class PatientAdministratorUpdateView(
     success_url = reverse_lazy('patients_admin:list')
 
     def form_valid(self, form):
+        response = super().form_valid(form)
+        log_evenement(
+            request=self.request,
+            action=ACTION_PATIENT_MODIFIE,
+            categorie=CATEGORIE_PATIENT,
+            cible=self.object,
+            metadata={'champs_modifies': list(form.changed_data)},
+        )
         messages.success(self.request, "Patient mis à jour.")
-        return super().form_valid(form)
+        return response
 
 
 class PatientAdministratorDetailView(AdministratorRequiredMixin, DetailView):
@@ -344,11 +367,22 @@ class PatientAdministratorDeleteView(AdministratorRequiredMixin, DeleteView):
 
     def form_valid(self, form):
         self.object = self.get_object()
+        patient_pk = str(self.object.pk)
+        patient_libelle = self.object.nom_complet
         self.object.is_deleted = True
         self.object.save(update_fields=['is_deleted', 'updated_at'])
+        log_evenement(
+            request=self.request,
+            action=ACTION_PATIENT_SUPPRIME,
+            categorie=CATEGORIE_PATIENT,
+            cible_type='Patient',
+            cible_id=patient_pk,
+            cible_libelle=patient_libelle,
+            metadata={'soft_delete': True},
+            niveau=NIVEAU_WARNING,
+        )
         messages.success(self.request, "Patient supprimé.")
         return redirect(self.success_url)
-
 
 # =============================================================================
 # Contacts
@@ -501,14 +535,23 @@ class PatientExportCSVView(AdministratorRequiredMixin, View):
     """GET /administration/patients/export/ — télécharge un CSV."""
 
     def get(self, request):
-        # Filtre optionnel : ?q=... pour n'exporter que les résultats d'une recherche
         q = request.GET.get('q', '').strip()
         qs = Patient.objects.filter(is_deleted=False)
         if q:
             qs = qs.rechercher_global(q)
 
-        contenu = generer_csv_patients(queryset=qs, inclure_bom=True)
+        log_evenement(
+            request=request,
+            action=ACTION_PATIENT_EXPORT_CSV,
+            categorie=CATEGORIE_PATIENT,
+            cible_type='Export',
+            cible_id='',
+            cible_libelle=f'Export {qs.count()} patient(s)',
+            metadata={'filtre_q': q, 'nb_patients': qs.count()},
+        )
 
+        contenu = generer_csv_patients(queryset=qs, inclure_bom=True)
+    
         response = HttpResponse(contenu, content_type='text/csv; charset=utf-8')
         response['Content-Disposition'] = (
             'attachment; filename="patients_export.csv"'
@@ -539,7 +582,21 @@ class PatientImportCSVView(AdministratorRequiredMixin, View):
                 'form': form,
                 'titre': 'Importer des patients (CSV)',
             })
-
+        log_evenement(
+            request=request,
+            action=ACTION_PATIENT_IMPORT_CSV,
+            categorie=CATEGORIE_PATIENT,
+            cible_type='Import',
+            cible_id='',
+            cible_libelle=f'Import CSV : {crees} créé(s)',
+            metadata={
+                'total_lignes': rapport.total_lignes,
+                'crees': crees,
+                'doublons': len(rapport.doublons),
+                'erreurs': len(rapport.erreurs) + len(erreurs_creation),
+            },
+        )
+        
         fichier = form.cleaned_data['fichier']
         rapport = analyser_csv(fichier)
 
@@ -637,10 +694,20 @@ class PatientBulkActionView(AdministratorRequiredMixin, View):
 
     def _delete(self, request, selection_pks):
         resultat = supprimer_selection(selection_pks)
-        messages.success(
-            request,
-            f"{resultat['supprimes']} patient(s) supprimé(s).",
+        log_evenement(
+            request=request,
+            action=ACTION_PATIENT_ACTION_GROUPE,
+            categorie=CATEGORIE_PATIENT,
+            cible_type='ActionGroupée',
+            cible_libelle=f'Suppression de {resultat["supprimes"]} patient(s)',
+            metadata={
+                'type_action': 'delete',
+                'selection': selection_pks,
+                'supprimes': resultat['supprimes'],
+            },
+            niveau=NIVEAU_WARNING,
         )
+        messages.success(request, f"{resultat['supprimes']} patient(s) supprimé(s).")
         return redirect(self._get_redirect_url(request))
 
     def _assign_medecin(self, request, selection_pks, medecin):

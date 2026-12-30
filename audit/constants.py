@@ -1,0 +1,60 @@
+# audit/constants.py
+"""
+Constantes du journal d'audit CHUMEA.
+
+Actions : identifiants sémantiques (domaine.verbe).
+Catégories : regroupement pour filtrage.
+Niveaux : INFO / WARNING / CRITICAL (aligné sur logging Python).
+"""
+
+# =============================================================================
+# Actions (identifiants sémantiques)
+# =============================================================================
+ACTION_PATIENT_CREE = 'patient.cree'
+ACTION_PATIENT_MODIFIE = 'patient.modifie'
+ACTION_PATIENT_SUPPRIME = 'patient.supprime'
+ACTION_PATIENT_IMPORT_CSV = 'patient.import_csv'
+ACTION_PATIENT_EXPORT_CSV = 'patient.export_csv'
+ACTION_PATIENT_ACTION_GROUPE = 'patient.action_groupee'
+
+ACTION_UTILISATEUR_CREE = 'utilisateur.cree'
+ACTION_UTILISATEUR_MODIFIE = 'utilisateur.modifie'
+ACTION_UTILISATEUR_SUPPRIME = 'utilisateur.supprime'
+ACTION_UTILISATEUR_MDP_REINIT = 'utilisateur.mot_de_passe_reinitialise'
+
+ACTION_PROFIL_CREE = 'profil.cree'
+ACTION_PROFIL_MODIFIE = 'profil.modifie'
+ACTION_PROFIL_SUPPRIME = 'profil.supprime'
+
+ACTION_AUTH_CONNEXION = 'auth.connexion'
+ACTION_AUTH_ECHEC = 'auth.echec_connexion'
+ACTION_AUTH_DECONNEXION = 'auth.deconnexion'
+
+# =============================================================================
+# Catégories (pour filtrage)
+# =============================================================================
+CATEGORIE_PATIENT = 'patient'
+CATEGORIE_UTILISATEUR = 'utilisateur'
+CATEGORIE_PROFIL = 'profil'
+CATEGORIE_AUTH = 'auth'
+
+CATEGORIE_CHOICES = [
+    (CATEGORIE_PATIENT, 'Patients'),
+    (CATEGORIE_UTILISATEUR, 'Utilisateurs'),
+    (CATEGORIE_PROFIL, 'Profils'),
+    (CATEGORIE_AUTH, 'Authentification'),
+]
+
+# =============================================================================
+# Niveaux
+# =============================================================================
+NIVEAU_INFO = 'INFO'
+NIVEAU_WARNING = 'WARNING'
+NIVEAU_CRITICAL = 'CRITICAL'
+
+NIVEAU_CHOICES = [
+    (NIVEAU_INFO, 'Information'),
+    (NIVEAU_WARNING, 'Avertissement'),
+    (NIVEAU_CRITICAL, 'Critique'),
+]
+

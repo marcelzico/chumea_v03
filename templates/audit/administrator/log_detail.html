@@ -1,0 +1,78 @@
+{% extends "audit/base_audit.html" %}
+
+{% block title %}Entrée d'audit — Administration{% endblock %}
+
+{% block audit_content %}
+<div class="container py-4">
+
+  <div class="mb-3">
+    <a href="{% url 'audit_admin:log_list' %}" class="btn btn-sm btn-outline-secondary">
+      <i class="bi bi-arrow-left"></i> Retour
+    </a>
+  </div>
+
+  <h1 class="h3 mb-4">Entrée d'audit</h1>
+
+  <div class="row g-3">
+    <div class="col-12 col-lg-8">
+      <div class="card">
+        <div class="card-header">Détails</div>
+        <div class="card-body">
+          <dl class="row mb-0">
+            <dt class="col-4">Horodatage</dt>
+            <dd class="col-8">{{ log.timestamp|date:"d/m/Y H:i:s" }}</dd>
+
+            <dt class="col-4">Acteur</dt>
+            <dd class="col-8">
+              {{ log.acteur_affiche }}
+              {% if log.acteur_email %}
+                <div class="small text-muted">{{ log.acteur_email }}</div>
+              {% endif %}
+            </dd>
+
+            <dt class="col-4">Action</dt>
+            <dd class="col-8"><code>{{ log.action }}</code></dd>
+
+            <dt class="col-4">Catégorie</dt>
+            <dd class="col-8">{{ log.get_categorie_display }}</dd>
+
+            <dt class="col-4">Niveau</dt>
+            <dd class="col-8">{{ log.get_niveau_display }}</dd>
+
+            <dt class="col-4">Type de cible</dt>
+            <dd class="col-8">{{ log.cible_type|default:"—" }}</dd>
+
+            <dt class="col-4">ID de cible</dt>
+            <dd class="col-8"><code>{{ log.cible_id|default:"—" }}</code></dd>
+
+            <dt class="col-4">Libellé de cible</dt>
+            <dd class="col-8">{{ log.cible_libelle|default:"—" }}</dd>
+
+            <dt class="col-4">Adresse IP</dt>
+            <dd class="col-8">{{ log.ip_address|default:"—" }}</dd>
+
+            <dt class="col-4">User-Agent</dt>
+            <dd class="col-8 small text-muted">{{ log.user_agent|default:"—"|truncatechars:200 }}</dd>
+          </dl>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-12 col-lg-4">
+      <div class="card">
+        <div class="card-header">Métadonnées</div>
+        <div class="card-body">
+          {% if log.metadata %}
+            <pre class="mb-0 small" style="white-space: pre-wrap;">{{ log.metadata }}</pre>
+          {% else %}
+            <p class="text-muted mb-0">Aucune métadonnée.</p>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+{% endblock %}
+
+

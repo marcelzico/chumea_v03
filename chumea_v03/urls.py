@@ -33,7 +33,8 @@ urlpatterns = [
     
     # ---- Administration utilisateurs / profils ----
     path('administration/utilisateurs/', include('utilisateur.urls.administrator')),
-
+    path('administration/audit/', include('audit.urls.administrator')),
+    
     # =========================================================================
     # AUTRES APPLICATIONS
     # =========================================================================

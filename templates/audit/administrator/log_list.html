@@ -1,0 +1,161 @@
+{% extends "audit/base_audit.html" %}
+
+{% block title %}Journal d'audit — Administration{% endblock %}
+
+{% block audit_content %}
+<div class="container-fluid py-4">
+
+  <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+    <div>
+      <h1 class="h3 mb-0">Journal d'audit</h1>
+      <p class="text-muted mb-0 small">
+        {{ page_obj.paginator.count }} entrée{{ page_obj.paginator.count|pluralize }}
+        {% if filtres_actifs %} correspondant{{ page_obj.paginator.count|pluralize }} aux filtres{% endif %}
+      </p>
+    </div>
+  </div>
+
+  {# ---- Filtres ---- #}
+  <form method="get" class="card mb-3">
+    <div class="card-body">
+      <div class="row g-2">
+        <div class="col-12 col-md-3">
+          <label class="form-label small">Recherche</label>
+          <input type="text" name="q" value="{{ filtres.q }}"
+                 class="form-control" placeholder="Action, cible, acteur…">
+        </div>
+        <div class="col-6 col-md-2">
+          <label class="form-label small">Catégorie</label>
+          <select name="categorie" class="form-select">
+            <option value="">— Toutes —</option>
+            {% for code, label in categories_choices %}
+              <option value="{{ code }}" {% if filtres.categorie == code %}selected{% endif %}>
+                {{ label }}
+              </option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="col-6 col-md-2">
+          <label class="form-label small">Niveau</label>
+          <select name="niveau" class="form-select">
+            <option value="">— Tous —</option>
+            {% for code, label in niveaux_choices %}
+              <option value="{{ code }}" {% if filtres.niveau == code %}selected{% endif %}>
+                {{ label }}
+              </option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="col-6 col-md-2">
+          <label class="form-label small">Période</label>
+          <select name="periode" class="form-select">
+            {% for code, label in periodes_choices %}
+              <option value="{{ code }}" {% if filtres.periode == code %}selected{% endif %}>
+                {{ label }}
+              </option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="col-6 col-md-2">
+          <label class="form-label small">Acteur</label>
+          <input type="text" name="acteur" value="{{ filtres.acteur }}"
+                 class="form-control" placeholder="Email ou nom">
+        </div>
+        <div class="col-12 col-md-1 d-flex align-items-end gap-1">
+          <button type="submit" class="btn btn-outline-secondary flex-grow-1" title="Appliquer">
+            <i class="bi bi-funnel"></i>
+          </button>
+          {% if filtres_actifs %}
+            <a href="{% url 'audit_admin:log_list' %}"
+               class="btn btn-outline-secondary" title="Effacer">
+              <i class="bi bi-x-lg"></i>
+            </a>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </form>
+
+  {# ---- Tableau ---- #}
+  <div class="card">
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0">
+        <thead class="table-light">
+          <tr>
+            <th style="width: 140px;">Date</th>
+            <th>Acteur</th>
+            <th>Action</th>
+            <th>Catégorie</th>
+            <th>Cible</th>
+            <th>Niveau</th>
+            <th class="text-end"></th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for log in logs %}
+            <tr>
+              <td class="small">
+                {{ log.timestamp|date:"d/m/Y H:i:s" }}
+              </td>
+              <td>
+                {{ log.acteur_affiche }}
+                {% if log.acteur_email and log.acteur_nom_complet %}
+                  <div class="small text-muted">{{ log.acteur_email }}</div>
+                {% endif %}
+              </td>
+              <td>
+                <code class="small">{{ log.action }}</code>
+              </td>
+              <td>
+                <span class="badge bg-light text-dark">{{ log.get_categorie_display }}</span>
+              </td>
+              <td class="small">{{ log.cible_affiche }}</td>
+              <td>
+                <span class="badge
+                  {% if log.niveau == 'CRITICAL' %}bg-danger
+                  {% elif log.niveau == 'WARNING' %}bg-warning text-dark
+                  {% else %}bg-info{% endif %}">
+                  {{ log.get_niveau_display }}
+                </span>
+              </td>
+              <td class="text-end">
+                <a href="{% url 'audit_admin:log_detail' log.pk %}"
+                   class="btn btn-sm btn-outline-primary">Voir</a>
+              </td>
+            </tr>
+          {% empty %}
+            <tr>
+              <td colspan="7" class="text-center text-muted py-4">
+                Aucune entrée d'audit ne correspond aux critères.
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  {# ---- Pagination ---- #}
+  {% if page_obj.has_other_pages %}
+    <nav aria-label="Pagination">
+      <ul class="pagination justify-content-center">
+        {% if page_obj.has_previous %}
+          <li class="page-item">
+            <a class="page-link" href="?page={{ page_obj.previous_page_number }}{% for key, value in request.GET.items %}{% if key != 'page' and value %}&{{ key }}={{ value }}{% endif %}{% endfor %}">&laquo;</a>
+          </li>
+        {% endif %}
+        <li class="page-item disabled">
+          <span class="page-link">Page {{ page_obj.number }} / {{ page_obj.paginator.num_pages }}</span>
+        </li>
+        {% if page_obj.has_next %}
+          <li class="page-item">
+            <a class="page-link" href="?page={{ page_obj.next_page_number }}{% for key, value in request.GET.items %}{% if key != 'page' and value %}&{{ key }}={{ value }}{% endif %}{% endfor %}">&raquo;</a>
+          </li>
+        {% endif %}
+      </ul>
+    </nav>
+  {% endif %}
+
+</div>
+{% endblock %}
+

@@ -28,6 +28,14 @@ from utilisateur.forms.administrator import (
     ProfilForm,
 )
 
+from audit.services import log_evenement
+from audit.constants import (
+    ACTION_UTILISATEUR_CREE, ACTION_UTILISATEUR_MODIFIE,
+    ACTION_UTILISATEUR_SUPPRIME, ACTION_UTILISATEUR_MDP_REINIT,
+    ACTION_PROFIL_CREE, ACTION_PROFIL_MODIFIE, ACTION_PROFIL_SUPPRIME,
+    CATEGORIE_UTILISATEUR, CATEGORIE_PROFIL,
+    NIVEAU_INFO, NIVEAU_WARNING, NIVEAU_CRITICAL,
+)
 
 # =============================================================================
 # Utilisateur — liste
@@ -95,10 +103,14 @@ class UtilisateurAdministratorCreateView(AdministratorRequiredMixin, CreateView)
 
     def form_valid(self, form):
         response = super().form_valid(form)
-        messages.success(
-            self.request,
-            f"Utilisateur « {self.object.nom_complet} » créé.",
+        log_evenement(
+            request=self.request,
+            action=ACTION_UTILISATEUR_CREE,
+            categorie=CATEGORIE_UTILISATEUR,
+            cible=self.object,
+            metadata={'email': self.object.email},
         )
+        messages.success(self.request, f"Utilisateur « {self.object.nom_complet} » créé.")
         return response
 
     def get_context_data(self, **kwargs):
@@ -126,8 +138,16 @@ class UtilisateurAdministratorUpdateView(AdministratorRequiredMixin, UpdateView)
         return reverse('utilisateur_admin:user_detail', kwargs={'pk': self.object.pk})
 
     def form_valid(self, form):
+        response = super().form_valid(form)
+        log_evenement(
+            request=self.request,
+            action=ACTION_UTILISATEUR_MODIFIE,
+            categorie=CATEGORIE_UTILISATEUR,
+            cible=self.object,
+            metadata={'champs_modifies': list(form.changed_data)},
+        )
         messages.success(self.request, "Utilisateur mis à jour.")
-        return super().form_valid(form)
+        return response
 
     def get_context_data(self, **kwargs):
         ctx = super().get_context_data(**kwargs)
@@ -172,28 +192,30 @@ class UtilisateurAdministratorDeleteView(AdministratorRequiredMixin, DeleteView)
     
     def form_valid(self, form):
         utilisateur = self.get_object()
-
-        # ---- Garde-fou : ne pas supprimer le dernier administrateur actif ----
         if self._est_dernier_administrateur(utilisateur):
-            messages.error(
-                self.request,
-                "Impossible de supprimer ce compte : c'est le dernier "
-                "administrateur actif du système.",
-            )
+            messages.error(self.request, "...")
             return redirect('utilisateur_admin:user_detail', pk=utilisateur.pk)
 
-        # ---- Soft delete ----
+        user_pk = str(utilisateur.pk)
+        user_libelle = utilisateur.nom_complet
+        user_email = utilisateur.email
+
         utilisateur.is_deleted = True
         utilisateur.is_active = False
         utilisateur.save(update_fields=['is_deleted', 'is_active', 'updated_at'])
-
-        # Soft delete en cascade des profils
         utilisateur.profils.filter(is_deleted=False).update(is_deleted=True)
 
-        messages.success(
-            self.request,
-            f"Utilisateur « {utilisateur.nom_complet} » supprimé.",
+        log_evenement(
+            request=self.request,
+            action=ACTION_UTILISATEUR_SUPPRIME,
+            categorie=CATEGORIE_UTILISATEUR,
+            cible_type='Utilisateur',
+            cible_id=user_pk,
+            cible_libelle=user_libelle,
+            metadata={'email': user_email, 'soft_delete': True},
+            niveau=NIVEAU_WARNING,
         )
+        messages.success(self.request, f"Utilisateur « {utilisateur.nom_complet} » supprimé.")
         return redirect(self.success_url)
 
     def _est_dernier_administrateur(self, utilisateur):
@@ -241,21 +263,26 @@ class UtilisateurAdministratorPasswordResetView(AdministratorRequiredMixin, View
         })
 
     def post(self, request, pk):
-        utilisateur = get_object_or_404(
-            Utilisateur, pk=pk, is_deleted=False,
-        )
-
-        # Génération d'un mot de passe aléatoire de 12 caractères
+        utilisateur = get_object_or_404(Utilisateur, pk=pk, is_deleted=False)
         nouveau_mdp = get_random_string(length=12)
         utilisateur.set_password(nouveau_mdp)
         utilisateur.save(update_fields=['password', 'updated_at'])
+
+        log_evenement(
+            request=request,
+            action=ACTION_UTILISATEUR_MDP_REINIT,
+            categorie=CATEGORIE_UTILISATEUR,
+            cible=utilisateur,
+            metadata={'email': utilisateur.email},
+            niveau=NIVEAU_CRITICAL,
+        )
 
         return render(request, self.template_name, {
             'utilisateur': utilisateur,
             'mode': 'done',
             'nouveau_mdp': nouveau_mdp,
         })
-
+        
 
 # =============================================================================
 # Profil — liste
@@ -342,8 +369,20 @@ class ProfilAdministratorCreateView(AdministratorRequiredMixin, CreateView):
         return reverse('utilisateur_admin:profil_list')
 
     def form_valid(self, form):
+        response = super().form_valid(form)
+        log_evenement(
+            request=self.request,
+            action=ACTION_PROFIL_CREE,
+            categorie=CATEGORIE_PROFIL,
+            cible=self.object,
+            metadata={
+                'utilisateur': self.object.utilisateur.nom_complet,
+                'profil': self.object.profil,
+                'service': self.object.service.nom,
+            },
+        )
         messages.success(self.request, "Profil créé.")
-        return super().form_valid(form)
+        return response
 
     def get_context_data(self, **kwargs):
         ctx = super().get_context_data(**kwargs)
@@ -376,8 +415,19 @@ class ProfilAdministratorUpdateView(AdministratorRequiredMixin, UpdateView):
         return reverse('utilisateur_admin:profil_list')
 
     def form_valid(self, form):
+        response = super().form_valid(form)
+        log_evenement(
+            request=self.request,
+            action=ACTION_PROFIL_MODIFIE,
+            categorie=CATEGORIE_PROFIL,
+            cible=self.object,
+            metadata={
+                'utilisateur': self.object.utilisateur.nom_complet,
+                'champs_modifies': list(form.changed_data),
+            },
+        )
         messages.success(self.request, "Profil mis à jour.")
-        return super().form_valid(form)
+        return response
 
     def get_context_data(self, **kwargs):
         ctx = super().get_context_data(**kwargs)
@@ -411,10 +461,26 @@ class ProfilAdministratorDeleteView(AdministratorRequiredMixin, DeleteView):
 
     def form_valid(self, form):
         profil = self.get_object()
+        profil_pk = str(profil.pk)
+        profil_libelle = f"{profil.utilisateur.nom_complet} — {profil.get_profil_display()}"
         profil.is_deleted = True
         profil.actif = False
         profil.save(update_fields=['is_deleted', 'actif', 'updated_at'])
+
+        log_evenement(
+            request=self.request,
+            action=ACTION_PROFIL_SUPPRIME,
+            categorie=CATEGORIE_PROFIL,
+            cible_type='Profil',
+            cible_id=profil_pk,
+            cible_libelle=profil_libelle,
+            metadata={
+                'utilisateur': profil.utilisateur.nom_complet,
+                'profil': profil.profil,
+                'service': profil.service.nom,
+            },
+            niveau=NIVEAU_WARNING,
+        )
         messages.success(self.request, "Profil supprimé.")
         return redirect(self.get_success_url())
-
 

@@ -20,6 +20,14 @@ from django.views import View
 
 from utilisateur.models import Utilisateur
 
+from django.contrib.auth.signals import user_logged_in, user_logged_out, user_login_failed
+from django.dispatch import receiver
+
+from audit.services import log_evenement
+from audit.constants import (
+    ACTION_AUTH_CONNEXION, ACTION_AUTH_ECHEC, ACTION_AUTH_DECONNEXION,
+    CATEGORIE_AUTH, NIVEAU_INFO, NIVEAU_WARNING,
+)
 
 # =============================================================================
 # LOGIN
@@ -159,4 +167,46 @@ class ReinitialisationMotDePasseView(auth_views.PasswordResetConfirmView):
 class ReinitialisationMotDePasseTermineeView(auth_views.PasswordResetCompleteView):
     template_name = 'comptes/reinitialisation_mot_de_passe_terminee.html'
     
-    
+
+
+# =============================================================================
+# Journalisation des événements d'authentification
+# =============================================================================
+@receiver(user_logged_in)
+def log_connexion_reussie(sender, request, user, **kwargs):
+    log_evenement(
+        request=request,
+        action=ACTION_AUTH_CONNEXION,
+        categorie=CATEGORIE_AUTH,
+        cible=user,
+        metadata={'email': user.email},
+    )
+
+
+@receiver(user_logged_out)
+def log_deconnexion(sender, request, user, **kwargs):
+    if user is not None:
+        log_evenement(
+            request=request,
+            action=ACTION_AUTH_DECONNEXION,
+            categorie=CATEGORIE_AUTH,
+            cible=user,
+            metadata={'email': user.email},
+        )
+
+
+@receiver(user_login_failed)
+def log_echec_connexion(sender, credentials, request, **kwargs):
+    email = credentials.get('username', '') or credentials.get('email', '')
+    log_evenement(
+        request=request,
+        action=ACTION_AUTH_ECHEC,
+        categorie=CATEGORIE_AUTH,
+        cible_type='Utilisateur',
+        cible_libelle=email,
+        metadata={'email': email},
+        niveau=NIVEAU_WARNING,
+    )
+
+
+
