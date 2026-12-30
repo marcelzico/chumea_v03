@@ -19,7 +19,7 @@
     {% if patients %}
       <div class="list-group">
         {% for p in patients %}
-          <a href="{% url 'patients:clinician:dossier' p.pk %}"
+          <a href="{% url 'patients_clinician:dossier' p.pk %}"
              class="list-group-item list-group-item-action">
             <div class="d-flex justify-content-between align-items-center">
               <div>

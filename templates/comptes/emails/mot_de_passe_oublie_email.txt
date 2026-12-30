@@ -1,0 +1,13 @@
+Bonjour,
+
+Vous avez demandé la réinitialisation de votre mot de passe sur CHUMEA.
+
+Cliquez sur le lien ci-dessous pour définir un nouveau mot de passe :
+
+{{ protocol }}://{{ domain }}{% url 'comptes:reinitialisation_mot_de_passe' uidb64=uid token=token %}
+
+Si vous n'êtes pas à l'origine de cette demande, ignorez cet email.
+
+--
+CHUMEA
+Centre Hospitalier Universitaire

@@ -1,0 +1,127 @@
+{% extends "utilisateur/base_utilisateur.html" %}
+
+{% block title %}{{ utilisateur.nom_complet }} — Administration{% endblock %}
+
+{% block utilisateur_content %}
+<div class="container py-4">
+
+  <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+    <a href="{% url 'utilisateur_admin:user_list' %}" class="btn btn-sm btn-outline-secondary">
+      <i class="bi bi-arrow-left"></i> Retour
+    </a>
+    <div class="d-flex gap-2 flex-wrap">
+      <a href="{% url 'utilisateur_admin:user_password_reset' utilisateur.pk %}"
+         class="btn btn-sm btn-outline-warning">
+        <i class="bi bi-key"></i> Réinitialiser mot de passe
+      </a>
+      <a href="{% url 'utilisateur_admin:user_update' utilisateur.pk %}"
+         class="btn btn-sm btn-outline-primary">
+        <i class="bi bi-pencil"></i> Modifier
+      </a>
+      <a href="{% url 'utilisateur_admin:user_delete' utilisateur.pk %}"
+         class="btn btn-sm btn-outline-danger">
+        <i class="bi bi-trash"></i> Supprimer
+      </a>
+    </div>
+  </div>
+
+  {# ---- Fiche utilisateur ---- #}
+  <div class="card mb-4">
+    <div class="card-body">
+      <div class="row">
+        <div class="col-12 col-md-8">
+          <h1 class="h4 mb-1">{{ utilisateur.nom_complet }}</h1>
+          <div class="text-muted">{{ utilisateur.email }}</div>
+          {% if utilisateur.telephone %}
+            <div class="text-muted small">
+              <i class="bi bi-telephone"></i> {{ utilisateur.telephone }}
+            </div>
+          {% endif %}
+        </div>
+        <div class="col-12 col-md-4 text-md-end mt-3 mt-md-0">
+          {% if utilisateur.is_active %}
+            <span class="badge bg-success">Compte actif</span>
+          {% else %}
+            <span class="badge bg-secondary">Compte inactif</span>
+          {% endif %}
+          {% if utilisateur.is_superuser %}
+            <span class="badge bg-info">Superuser Django</span>
+          {% endif %}
+          {% if utilisateur.is_staff %}
+            <span class="badge bg-info">Staff Django</span>
+          {% endif %}
+          <div class="small text-muted mt-2">
+            Créé le {{ utilisateur.date_joined|date:"d/m/Y" }}
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  {# ---- Profils ---- #}
+  <div class="card">
+    <div class="card-header d-flex justify-content-between align-items-center">
+      <span><i class="bi bi-person-vcard"></i> Profils</span>
+      <a href="{% url 'utilisateur_admin:profil_create' %}?utilisateur={{ utilisateur.pk }}"
+         class="btn btn-sm btn-primary">
+        <i class="bi bi-plus-lg"></i> Ajouter un profil
+      </a>
+    </div>
+    <div class="table-responsive">
+      <table class="table table-sm mb-0 align-middle">
+        <thead class="table-light">
+          <tr>
+            <th>Titre</th>
+            <th>Rôle</th>
+            <th>Service</th>
+            <th>Spécialité</th>
+            <th>Période</th>
+            <th>État</th>
+            <th class="text-end">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for p in profils %}
+            <tr>
+              <td>{{ p.get_titre_display|default:"—" }}</td>
+              <td><strong>{{ p.get_profil_display }}</strong></td>
+              <td>{{ p.service.nom }}</td>
+              <td>{{ p.get_specialite_display|default:"—" }}</td>
+              <td class="small">
+                {{ p.date_debut|date:"d/m/Y"|default:"—" }}
+                {% if p.date_fin %} → {{ p.date_fin|date:"d/m/Y" }}{% endif %}
+              </td>
+              <td>
+                {% if p.actif %}
+                  <span class="badge bg-success">Actif</span>
+                {% else %}
+                  <span class="badge bg-secondary">Inactif</span>
+                {% endif %}
+                {% if p.est_expire %}
+                  <span class="badge bg-warning text-dark">Expiré</span>
+                {% endif %}
+              </td>
+              <td class="text-end">
+                <a href="{% url 'utilisateur_admin:profil_update' p.pk %}"
+                   class="btn btn-sm btn-outline-secondary">Modifier</a>
+                <a href="{% url 'utilisateur_admin:profil_delete' p.pk %}"
+                   class="btn btn-sm btn-outline-danger">Supprimer</a>
+              </td>
+            </tr>
+          {% empty %}
+            <tr>
+              <td colspan="6" class="text-center text-muted py-3">
+                Aucun profil.
+                <a href="{% url 'utilisateur_admin:profil_create' %}?utilisateur={{ utilisateur.pk }}">
+                  Ajouter le premier
+                </a>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+</div>
+{% endblock %}

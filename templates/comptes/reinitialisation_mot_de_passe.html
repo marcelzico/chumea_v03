@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+
+{% block title %}Nouveau mot de passe — CHUMEA{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+  <div class="row justify-content-center">
+    <div class="col-12 col-md-8 col-lg-6">
+      <div class="card">
+        <div class="card-body p-4">
+          <h1 class="h5 mb-3">Définir un nouveau mot de passe</h1>
+
+          {% if validlink %}
+            <form method="post" novalidate>
+              {% csrf_token %}
+              <div class="mb-3">
+                <label class="form-label" for="{{ form.new_password1.id_for_label }}">
+                  Nouveau mot de passe
+                </label>
+                {{ form.new_password1 }}
+                {% if form.new_password1.errors %}
+                  <div class="text-danger small">{{ form.new_password1.errors|join:", " }}</div>
+                {% endif %}
+              </div>
+              <div class="mb-3">
+                <label class="form-label" for="{{ form.new_password2.id_for_label }}">
+                  Confirmer
+                </label>
+                {{ form.new_password2 }}
+                {% if form.new_password2.errors %}
+                  <div class="text-danger small">{{ form.new_password2.errors|join:", " }}</div>
+                {% endif %}
+              </div>
+              <button type="submit" class="btn btn-primary w-100">
+                Enregistrer le mot de passe
+              </button>
+            </form>
+          {% else %}
+            <div class="alert alert-danger">
+              Ce lien de réinitialisation est invalide ou expiré.
+              Veuillez refaire une demande.
+            </div>
+            <a href="{% url 'comptes:mot_de_passe_oublie' %}" class="btn btn-primary">
+              Refaire une demande
+            </a>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+

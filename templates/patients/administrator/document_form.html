@@ -1,0 +1,88 @@
+{% extends "patients/base_patients.html" %}
+{% block title %}{% if object %}Modifier{% else %}Nouveau{% endif %} document{% endblock %}
+
+{% block patients_content %}
+<div class="container py-4">
+  <div class="mb-3">
+    {% if object %}
+      <a href="{% url 'patients_admin:document_list' %}" class="btn btn-sm btn-outline-secondary">
+        <i class="bi bi-arrow-left"></i> Retour
+      </a>
+    {% elif patient_verrouille %}
+      <a href="{% url 'patients_admin:detail' patient_verrouille.pk %}"
+         class="btn btn-sm btn-outline-secondary">
+        <i class="bi bi-arrow-left"></i> Retour au patient
+      </a>
+    {% else %}
+      <a href="{% url 'patients_admin:document_list' %}" class="btn btn-sm btn-outline-secondary">
+        <i class="bi bi-arrow-left"></i> Retour
+      </a>
+    {% endif %}
+  </div>
+
+  <h1 class="h3 mb-4">
+    {% if object %}Modifier le document{% else %}Nouveau document{% endif %}
+  </h1>
+
+  <form method="post" enctype="multipart/form-data" novalidate>
+    {% csrf_token %}
+
+    {% if patient_verrouille %}
+      {{ form.patient }}
+      <div class="alert alert-light border mb-3">
+        <strong>Patient :</strong> {{ patient_verrouille.nom_complet }}
+        <span class="badge bg-secondary ms-2">{{ patient_verrouille.numero_patient }}</span>
+      </div>
+    {% else %}
+      <div class="mb-3">
+        <label class="form-label" for="{{ form.patient.id_for_label }}">Patient *</label>
+        {{ form.patient }}
+        {% if form.patient.errors %}<div class="text-danger small">{{ form.patient.errors|join:", " }}</div>{% endif %}
+      </div>
+    {% endif %}
+
+    <div class="row g-3">
+      <div class="col-12">
+        <label class="form-label" for="{{ form.titre.id_for_label }}">Titre *</label>
+        {{ form.titre }}
+        {% if form.titre.errors %}<div class="text-danger small">{{ form.titre.errors|join:", " }}</div>{% endif %}
+      </div>
+      <div class="col-12 col-md-6">
+        <label class="form-label" for="{{ form.fichier.id_for_label }}">Fichier</label>
+        {{ form.fichier }}
+      </div>
+      <div class="col-12 col-md-6">
+        <label class="form-label" for="{{ form.contexte.id_for_label }}">Contexte</label>
+        {{ form.contexte }}
+      </div>
+      <div class="col-12 col-md-6">
+        <label class="form-label" for="{{ form.statut.id_for_label }}">Statut</label>
+        {{ form.statut }}
+      </div>
+      <div class="col-12 col-md-6">
+        <label class="form-label" for="{{ form.statut_validation.id_for_label }}">Validation</label>
+        {{ form.statut_validation }}
+      </div>
+      <div class="col-12">
+        <label class="form-label" for="{{ form.description.id_for_label }}">Description</label>
+        {{ form.description }}
+      </div>
+    </div>
+
+    {% if form.non_field_errors %}
+      <div class="alert alert-danger mt-3">{{ form.non_field_errors|join:" " }}</div>
+    {% endif %}
+
+    <div class="d-flex gap-2 mt-4">
+      <button type="submit" class="btn btn-primary">Enregistrer</button>
+      {% if patient_verrouille %}
+        <a href="{% url 'patients_admin:detail' patient_verrouille.pk %}"
+           class="btn btn-outline-secondary">Annuler</a>
+      {% else %}
+        <a href="{% url 'patients_admin:document_list' %}"
+           class="btn btn-outline-secondary">Annuler</a>
+      {% endif %}
+    </div>
+  </form>
+</div>
+{% endblock %}

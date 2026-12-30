@@ -1,0 +1,185 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Tableau de bord — Clinicien{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+
+  {# ================= EN-TÊTE ================= #}
+  <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+    <div>
+      <h1 class="h3 mb-0">Tableau de bord clinicien</h1>
+      <p class="text-muted mb-0 small">
+        {% if nb_services > 0 %}
+          {{ nb_services }} service{{ nb_services|pluralize }} actif{{ nb_services|pluralize }}
+        {% else %}
+          Aucun service actif
+        {% endif %}
+        {% if profils_actifs %}
+          · Profils :
+          {% for p in profils_actifs %}
+            <span class="badge bg-light text-dark">{{ p.profil }} — {{ p.service__nom }}</span>
+          {% endfor %}
+        {% endif %}
+      </p>
+    </div>
+    <div class="text-muted small">
+      Connecté en tant que <strong>{{ request.user.nom_complet }}</strong>
+    </div>
+  </div>
+
+  {% if nb_services == 0 %}
+    <div class="alert alert-warning">
+      <i class="bi bi-exclamation-triangle"></i>
+      Vous n'avez aucun profil actif avec service.
+      Contactez l'administration pour régulariser votre situation.
+    </div>
+  {% endif %}
+
+  {# ================= RECHERCHE PATIENT (point d'entrée principal) ================= #}
+  <div class="card mb-4 border-primary">
+    <div class="card-body">
+      <h2 class="h5 mb-3">
+        <i class="bi bi-search"></i> Rechercher un patient
+      </h2>
+      <form method="get" action="{% url 'patients_clinician:search' %}">
+        <div class="input-group input-group-lg">
+          <input type="text" name="q" class="form-control"
+                 placeholder="N° patient, nom, prénom…"
+                 autofocus>
+          <button class="btn btn-primary" type="submit">
+            Rechercher
+          </button>
+        </div>
+      </form>
+      <div class="form-text">
+        Couche 1 : tout clinicien authentifié du CHU peut rechercher l'identité
+        d'un patient pour éviter les doublons.
+      </div>
+    </div>
+  </div>
+
+  <div class="row g-4">
+
+    {# ================= TÂCHES EN ATTENTE DE VALIDATION ================= #}
+    <div class="col-12 col-lg-6">
+      <div class="card h-100">
+        <div class="card-header d-flex justify-content-between align-items-center">
+          <span>
+            <i class="bi bi-check2-square"></i> Documents à valider
+          </span>
+          {% if documents_a_valider %}
+            <span class="badge bg-warning text-dark">{{ documents_a_valider|length }}</span>
+          {% endif %}
+        </div>
+        <div class="card-body">
+          {% if documents_a_valider %}
+            <div class="list-group list-group-flush">
+              {% for doc in documents_a_valider %}
+                <a href="{% url 'patients_clinician:dossier' doc.patient.pk %}#document"
+                   class="list-group-item list-group-item-action px-0">
+                  <div class="d-flex justify-content-between align-items-start">
+                    <div>
+                      <strong>{{ doc.titre }}</strong>
+                      <div class="small text-muted">
+                        {{ doc.patient.nom_complet }} — {{ doc.patient.numero_patient }}
+                      </div>
+                      <div class="small text-muted">
+                        {{ doc.get_contexte_display }} · {{ doc.created_at|date:"d/m/Y H:i" }}
+                      </div>
+                    </div>
+                    <span class="badge bg-warning text-dark">En attente</span>
+                  </div>
+                </a>
+              {% endfor %}
+            </div>
+          {% else %}
+            <p class="text-muted mb-0">
+              Aucun document en attente de validation dans vos services.
+            </p>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+
+    {# ================= MES PATIENTS RÉFÉRENTS (Couche 4) ================= #}
+    <div class="col-12 col-lg-6">
+      <div class="card h-100">
+        <div class="card-header d-flex justify-content-between align-items-center">
+          <span>
+            <i class="bi bi-person-badge"></i> Mes patients référents
+          </span>
+          {% if nb_patients_referes > 0 %}
+            <span class="badge bg-secondary">{{ nb_patients_referes }}</span>
+          {% endif %}
+        </div>
+        <div class="card-body">
+          {% if mes_patients_referes %}
+            <div class="list-group list-group-flush">
+              {% for p in mes_patients_referes %}
+                <a href="{% url 'patients_clinician:dossier' p.pk %}"
+                   class="list-group-item list-group-item-action px-0">
+                  <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                      <strong>{{ p.nom_complet }}</strong>
+                      <div class="small text-muted">
+                        {{ p.numero_patient }} · {{ p.age_affiche }} ans ·
+                        {{ p.get_genre_display }}
+                      </div>
+                    </div>
+                    <i class="bi bi-chevron-right"></i>
+                  </div>
+                </a>
+              {% endfor %}
+            </div>
+          {% else %}
+            <p class="text-muted mb-0">
+              Vous n'êtes médecin référent d'aucun patient pour le moment.
+            </p>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+
+    {# ================= ADMISSIONS ACTIVES (placeholder) ================= #}
+    <div class="col-12 col-lg-6">
+      <div class="card h-100">
+        <div class="card-header">
+          <i class="bi bi-hospital"></i> Admissions actives dans mes services
+        </div>
+        <div class="card-body text-center text-muted">
+          <i class="bi bi-hourglass-split" style="font-size: 1.5rem;"></i>
+          <p class="mt-2 mb-0">
+            Ce module sera connecté ici dès que l'application
+            <strong>admission</strong> sera créée.
+          </p>
+        </div>
+      </div>
+    </div>
+
+    {# ================= CONSULTATIONS DU JOUR (placeholder) ================= #}
+    <div class="col-12 col-lg-6">
+      <div class="card h-100">
+        <div class="card-header">
+          <i class="bi bi-clipboard-pulse"></i> Consultations du jour
+        </div>
+        <div class="card-body text-center text-muted">
+        <div class="d-flex align-items-center gap-2">
+          <span class="text-muted small">
+            Connecté en tant que <strong>{{ request.user.nom_complet }}</strong>
+          </span>
+          <form method="post" action="{% url 'comptes:logout' %}" class="d-inline">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-sm btn-outline-secondary">
+              <i class="bi bi-box-arrow-right"></i> Déconnexion
+            </button>
+          </form>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+{% endblock %}
+

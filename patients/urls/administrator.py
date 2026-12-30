@@ -1,6 +1,9 @@
+# patients/urls/administrator.py
+
 from django.urls import path
 
 from patients.views.administrator import (
+    # ... vues existantes ...
     PatientAdministratorListView, PatientAdministratorCreateView,
     PatientAdministratorUpdateView, PatientAdministratorDetailView,
     PatientAdministratorDeleteView,
@@ -10,14 +13,22 @@ from patients.views.administrator import (
     DocumentPatientAdministratorUpdateView, DocumentPatientAdministratorDeleteView,
     MedecinReferentAdministratorListView, MedecinReferentAdministratorCreateView,
     MedecinReferentAdministratorUpdateView, MedecinReferentAdministratorDeleteView,
+    # Nouveaux
+    PatientExportCSVView,
+    PatientImportCSVView,
+    PatientBulkActionView, 
 )
 
-app_name = 'patients_administrator'
+app_name = 'patients_admin'
 
 urlpatterns = [
     # Patients
     path('', PatientAdministratorListView.as_view(), name='list'),
     path('nouveau/', PatientAdministratorCreateView.as_view(), name='create'),
+    path('export/', PatientExportCSVView.as_view(), name='export'),
+    path('import/', PatientImportCSVView.as_view(), name='import'),
+    path('actions-groupees/', PatientBulkActionView.as_view(), name='bulk_action'),
+    
     path('<uuid:pk>/', PatientAdministratorDetailView.as_view(), name='detail'),
     path('<uuid:pk>/modifier/', PatientAdministratorUpdateView.as_view(), name='update'),
     path('<uuid:pk>/supprimer/', PatientAdministratorDeleteView.as_view(), name='delete'),

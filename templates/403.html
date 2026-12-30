@@ -1,0 +1,35 @@
+{# templates/403.html #}
+{% extends "base.html" %}
+
+{% block title %}Accès refusé — CHUMEA{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+  <div class="row justify-content-center">
+    <div class="col-12 col-md-8 col-lg-6">
+      <div class="card border-danger">
+        <div class="card-body text-center p-5">
+          <i class="bi bi-shield-lock text-danger" style="font-size: 3rem;"></i>
+          <h1 class="h2 mt-3">403</h1>
+          <h2 class="h5">Accès refusé</h2>
+          <p class="text-muted">
+            {{ exception|default:"Vous n'avez pas les permissions nécessaires pour accéder à cette page." }}
+          </p>
+          <div class="d-flex gap-2 justify-content-center mt-4 flex-wrap">
+            <a href="{% url 'comptes:redirection' %}" class="btn btn-primary">
+              Mon tableau de bord
+            </a>
+            <form method="post" action="{% url 'comptes:logout' %}" class="d-inline">
+              {% csrf_token %}
+              <button type="submit" class="btn btn-outline-secondary">
+                Se déconnecter
+              </button>
+            </form>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+

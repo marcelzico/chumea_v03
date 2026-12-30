@@ -1,107 +1,139 @@
 # permissions/services.py
 """
 Helpers centraux pour l'autorisation et le service scope.
+
+RÈGLE : aucune référence à `is_superuser` dans ce module.
+Les permissions métier CHUMEA sont portées par les Profils.
 """
 
 from django.core.exceptions import PermissionDenied
+
 from etablissements.models import Service
-from utilisateur.constants import PROFILS_ADMINISTRATEUR, PROFILS_CLINICIEN, PROFILS_SOUS_SUPERVISION
 
 
+# =============================================================================
+# Helpers de portée par service
+# =============================================================================
 def get_user_services(user):
     """
-    Retourne le queryset des services autorisés pour l'utilisateur.
-    Source de vérité unique.
+    Queryset des services accessibles par l'utilisateur (via ses profils actifs).
+    Source de vérité UNIQUE.
     """
     if not user or not user.is_authenticated:
         return Service.objects.none()
-
-    if user.is_superuser:
-        return Service.objects.filter(is_deleted=False)
-
     return user.services_autorises()
 
 
 def user_can_access_service(user, service) -> bool:
-    """Vérifie si l'utilisateur peut accéder à un service donné."""
-    if not user or not user.is_authenticated:
+    """Vrai si l'utilisateur a un profil actif sur ce service."""
+    if not user or not user.is_authenticated or not service:
         return False
-    if user.is_superuser:
-        return True
     return get_user_services(user).filter(pk=service.pk).exists()
 
 
 def user_can_access_object(user, obj) -> bool:
     """
-    Vérifie si l'utilisateur peut accéder à un objet.
-    L'objet doit avoir un attribut `service` (direct ou via related).
+    Vrai si l'utilisateur peut accéder à `obj` au sens « portée service ».
+
+    Règles :
+    - Administrateur métier : accès large (tous les services).
+    - Sinon : `obj` doit être rattaché à un service accessible.
+      Le service est cherché sur `obj.service`, puis via les relations
+      usuelles (`admission.service`, `consultation.service`, etc.).
     """
-    if not user or not user.is_authenticated:
+    if not user or not user.is_authenticated or obj is None:
         return False
-    if user.is_superuser:
+
+    # Administrateur métier : accès large (spec §12)
+    if user.is_administrator():
         return True
 
-    # Administrateurs système : accès large (on pourra affiner plus tard)
-    if hasattr(user, 'is_administrator') and user.is_administrator():
-        return True
-
-    service = getattr(obj, 'service', None)
-
-    # Cas fréquent : l'objet n'a pas de service direct
-    # → on essaie de le récupérer via des relations courantes
+    service = _extraire_service(obj)
     if service is None:
-        for attr in ('admission', 'consultation', 'hospitalisation', 'visite'):
-            related = getattr(obj, attr, None)
-            if related is not None:
-                service = getattr(related, 'service', None)
-                if service is not None:
-                    break
-
-    if service is None:
-        # Pas de service trouvé → on refuse par sécurité
+        # Pas de service identifiable → refus par sécurité
         return False
 
     return user_can_access_service(user, service)
 
 
-def filter_queryset_by_service(user, queryset):
+def filter_queryset_by_service(user, queryset, service_field=None):
     """
-    Filtre un queryset pour ne garder que les objets
-    accessibles via le service scope de l'utilisateur.
+    Filtre `queryset` pour ne garder que les objets dont le service appartient
+    aux services de l'utilisateur.
+
+    - Si `service_field` est fourni (ex. 'admission__service'), on l'utilise.
+    - Sinon, on détecte automatiquement (voir `_champs_service_candidats`).
     """
     if not user or not user.is_authenticated:
         return queryset.none()
 
-    if user.is_superuser:
-        return queryset
-
-    if hasattr(user, 'is_administrator') and user.is_administrator():
-        # Les administrateurs voient tout (pour l'instant)
+    # Administrateur métier : voit tout
+    if user.is_administrator():
         return queryset
 
     services = get_user_services(user)
     if not services.exists():
         return queryset.none()
 
-    # On suppose que le modèle a un champ `service`
-    # (sinon il faudra adapter par modèle)
-    if hasattr(queryset.model, 'service'):
-        return queryset.filter(service__in=services)
+    # 1) Champ explicite fourni
+    if service_field:
+        return queryset.filter(**{f'{service_field}__in': services})
 
-    # Fallback : essayer les relations courantes
-    for field in ('admission__service', 'consultation__service', 'hospitalisation__service'):
+    # 2) Détection automatique
+    candidats = _champs_service_candidats(queryset.model)
+    for field in candidats:
         try:
-            return queryset.filter(**{f"{field}__in": services})
+            return queryset.filter(**{f'{field}__in': services})
         except Exception:
             continue
 
-    # Par sécurité
+    # 3) Fallback : refus par sécurité
     return queryset.none()
 
 
 def require_service_access(user, obj):
-    """Lève PermissionDenied si l'utilisateur n'a pas accès."""
+    """Lève PermissionDenied si l'utilisateur n'a pas accès à `obj`."""
     if not user_can_access_object(user, obj):
-        raise PermissionDenied("Vous n'avez pas accès aux données de ce service.")
+        raise PermissionDenied(
+            "Vous n'avez pas accès aux données de ce service."
+        )
 
+
+# =============================================================================
+# Helpers internes
+# =============================================================================
+def _extraire_service(obj):
+    """Extrait le Service d'un objet, selon les conventions usuelles."""
+    service = getattr(obj, 'service', None)
+    if service is not None:
+        return service
+    for attr in ('admission', 'consultation', 'hospitalisation', 'visite', 'episode'):
+        rel = getattr(obj, attr, None)
+        if rel is not None:
+            service = getattr(rel, 'service', None)
+            if service is not None:
+                return service
+    return None
+
+
+def _champs_service_candidats(model):
+    """
+    Retourne les chemins probables vers un Service sur `model`.
+    Utilisé par `filter_queryset_by_service` quand `service_field` n'est pas fourni.
+    """
+    candidats = []
+    field_names = {f.name for f in model._meta.get_fields() if hasattr(f, 'name')}
+
+    if 'service' in field_names:
+        candidats.append('service')
+    if 'admission' in field_names:
+        candidats.append('admission__service')
+    if 'consultation' in field_names:
+        candidats.append('consultation__service')
+    if 'hospitalisation' in field_names:
+        candidats.append('hospitalisation__service')
+    if 'episode' in field_names:
+        candidats.append('episode__service')
+
+    return candidats
 

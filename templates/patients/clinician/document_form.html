@@ -4,7 +4,7 @@
 {% block patients_content %}
 <div class="container py-4">
   <div class="mb-3">
-    <a href="{% url 'patients:clinician:dossier' patient.pk %}" class="btn btn-sm btn-outline-secondary">
+    <a href="{% url 'patients_clinician:dossier' patient.pk %}" class="btn btn-sm btn-outline-secondary">
       <i class="bi bi-arrow-left"></i> Retour au dossier
     </a>
   </div>
@@ -20,7 +20,7 @@
     </div>
     <div class="d-flex gap-2 mt-4">
       <button type="submit" class="btn btn-primary">Enregistrer</button>
-      <a href="{% url 'patients:clinician:dossier' patient.pk %}" class="btn btn-outline-secondary">Annuler</a>
+      <a href="{% url 'patients_clinician:dossier' patient.pk %}" class="btn btn-outline-secondary">Annuler</a>
     </div>
   </form>
 </div>

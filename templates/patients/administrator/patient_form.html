@@ -1,0 +1,217 @@
+{% extends "patients/base_patients.html" %}
+{% load static %}
+
+{% block title %}{% if object %}Modifier{% else %}Nouveau{% endif %} patient{% endblock %}
+
+{% block extra_js %}
+  {{ block.super }}
+  <script src="{% static 'patients/js/patient_form.js' %}" defer></script>
+{% endblock %}
+
+{% block patients_content %}
+<div class="container py-4">
+
+  <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+    <a href="{% url 'patients_admin:list' %}" class="btn btn-sm btn-outline-secondary">
+      <i class="bi bi-arrow-left"></i> Retour
+    </a>
+  </div>
+
+  <h1 class="h3 mb-4">
+    {% if object %}Modifier le patient{% else %}Nouveau patient{% endif %}
+  </h1>
+
+  {# ============================================================ #}
+  {# BANDEAU ANTI-DOUBLON (rempli par JS)                        #}
+  {# ============================================================ #}
+  <div id="doublon-alert" class="alert alert-warning d-none" role="alert">
+    <div class="d-flex align-items-start">
+      <i class="bi bi-exclamation-triangle-fill me-2 mt-1"></i>
+      <div class="flex-grow-1">
+        <strong id="doublon-titre">Doublon potentiel détecté</strong>
+        <div id="doublon-liste" class="mt-2"></div>
+        <div class="small text-muted mt-1">
+          Vous pouvez continuer la création si ce patient est différent
+          (homonyme, nouveau-né, etc.).
+        </div>
+      </div>
+    </div>
+  </div>
+
+  {# ============================================================ #}
+  {# FORMULAIRE                                                   #}
+  {# ============================================================ #}
+  <form method="post" novalidate id="patient-form"
+        data-verifier-doublon-url="{{ api.verifier_doublon }}"
+        data-patient-courant-pk="{{ patient_courant_pk }}">
+    {% csrf_token %}
+
+    {# ============ IDENTITÉ ============ #}
+    <div class="card mb-4">
+      <div class="card-header">
+        <i class="bi bi-person"></i> Identité
+      </div>
+      <div class="card-body">
+        <div class="row g-3">
+          <div class="col-12 col-md-6">
+            <label class="form-label" for="{{ form.nom.id_for_label }}">Nom *</label>
+            {{ form.nom }}
+            {% if form.nom.errors %}
+              <div class="text-danger small">{{ form.nom.errors|join:", " }}</div>
+            {% endif %}
+          </div>
+          <div class="col-12 col-md-6">
+            <label class="form-label" for="{{ form.prenom.id_for_label }}">Prénom *</label>
+            {{ form.prenom }}
+            {% if form.prenom.errors %}
+              <div class="text-danger small">{{ form.prenom.errors|join:", " }}</div>
+            {% endif %}
+          </div>
+          <div class="col-12 col-md-4">
+            <label class="form-label" for="{{ form.genre.id_for_label }}">Genre *</label>
+            {{ form.genre }}
+            {% if form.genre.errors %}
+              <div class="text-danger small">{{ form.genre.errors|join:", " }}</div>
+            {% endif %}
+          </div>
+          <div class="col-12 col-md-4">
+            <label class="form-label" for="{{ form.date_naissance.id_for_label }}">Date de naissance *</label>
+            {{ form.date_naissance }}
+            {% if form.date_naissance.errors %}
+              <div class="text-danger small">{{ form.date_naissance.errors|join:", " }}</div>
+            {% endif %}
+          </div>
+          <div class="col-12 col-md-4">
+            <label class="form-label" for="{{ form.groupe_sanguin.id_for_label }}">Groupe sanguin</label>
+            {{ form.groupe_sanguin }}
+          </div>
+          <div class="col-12">
+            <label class="form-label" for="{{ form.lieu_naissance.id_for_label }}">Lieu de naissance</label>
+            {{ form.lieu_naissance }}
+          </div>
+        </div>
+      </div>
+    </div>
+
+    {# ============ LOCALISATION ============ #}
+    <div class="card mb-4">
+      <div class="card-header">
+        <i class="bi bi-geo-alt"></i> Localisation
+      </div>
+      <div class="card-body">
+
+        {# --- Cascade : Province → Region → District (filtres uniquement) --- #}
+        <div class="row g-3 mb-3">
+          <div class="col-12 col-md-4">
+            <label class="form-label" for="{{ form.filtre_province.id_for_label }}">
+              Province
+            </label>
+            {{ form.filtre_province }}
+            <div class="form-text">Filtre uniquement — non enregistré.</div>
+          </div>
+          <div class="col-12 col-md-4">
+            <label class="form-label" for="{{ form.filtre_region.id_for_label }}">
+              Région
+            </label>
+            {{ form.filtre_region }}
+            <div class="form-text">Filtre uniquement — non enregistrée.</div>
+          </div>
+          <div class="col-12 col-md-4">
+            <label class="form-label" for="{{ form.filtre_district.id_for_label }}">
+              District
+            </label>
+            {{ form.filtre_district }}
+            <div class="form-text">Filtre uniquement — non enregistré.</div>
+          </div>
+        </div>
+
+        <hr>
+
+        {# --- Commune et Fokontany (enregistrés) --- #}
+        <div class="row g-3">
+          <div class="col-12 col-md-6">
+            <label class="form-label" for="{{ form.commune.id_for_label }}">
+              Commune *
+            </label>
+            {{ form.commune }}
+            {% if form.commune.errors %}
+              <div class="text-danger small">{{ form.commune.errors|join:", " }}</div>
+            {% endif %}
+            <div class="form-text">
+              Sélectionnez d'abord Province, Région et District pour
+              peupler cette liste.
+            </div>
+          </div>
+          <div class="col-12 col-md-6">
+            <label class="form-label" for="{{ form.fokontany.id_for_label }}">
+              Fokontany (référentiel)
+            </label>
+            {{ form.fokontany }}
+            {% if form.fokontany.errors %}
+              <div class="text-danger small">{{ form.fokontany.errors|join:", " }}</div>
+            {% endif %}
+            <div class="form-text">
+              Sélectionnez d'abord la Commune pour peupler cette liste.
+            </div>
+          </div>
+          <div class="col-12">
+            <label class="form-label" for="{{ form.fokontany_libre.id_for_label }}">
+              Fokontany (saisie libre)
+            </label>
+            {{ form.fokontany_libre }}
+            <div class="form-text">
+              Utiliser si le fokontany n'est pas dans le référentiel.
+              Renseignez soit le fokontany référentiel, soit la saisie libre,
+              pas les deux.
+            </div>
+          </div>
+          <div class="col-12">
+            <label class="form-label" for="{{ form.adresse_exacte.id_for_label }}">
+              Adresse exacte
+            </label>
+            {{ form.adresse_exacte }}
+          </div>
+        </div>
+      </div>
+    </div>
+
+    {# ============ CONTACT ============ #}
+    <div class="card mb-4">
+      <div class="card-header">
+        <i class="bi bi-telephone"></i> Contact
+      </div>
+      <div class="card-body">
+        <div class="row g-3">
+          <div class="col-12 col-md-6">
+            <label class="form-label" for="{{ form.telephone.id_for_label }}">Téléphone</label>
+            {{ form.telephone }}
+          </div>
+        </div>
+      </div>
+    </div>
+
+    {# ============ OPTIONS AVANCÉES ============ #}
+    <div class="card mb-4">
+      <div class="card-body">
+        <div class="form-check">
+          {{ form.forcer_incoherence }}
+          <label class="form-check-label" for="{{ form.forcer_incoherence.id_for_label }}">
+            {{ form.forcer_incoherence.label }}
+          </label>
+        </div>
+      </div>
+    </div>
+
+    {% if form.non_field_errors %}
+      <div class="alert alert-danger">{{ form.non_field_errors|join:" " }}</div>
+    {% endif %}
+
+    <div class="d-flex gap-2">
+      <button type="submit" class="btn btn-primary">Enregistrer</button>
+      <a href="{% url 'patients_admin:list' %}" class="btn btn-outline-secondary">Annuler</a>
+    </div>
+  </form>
+
+</div>
+{% endblock %}
+

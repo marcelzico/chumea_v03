@@ -1,22 +1,87 @@
-{# medecin_referent_form.html #}
 {% extends "patients/base_patients.html" %}
+{% block title %}{% if object %}Modifier{% else %}Nouveau{% endif %} médecin référent{% endblock %}
+
 {% block patients_content %}
 <div class="container py-4">
-  <h1 class="h3 mb-4">{% if object %}Modifier{% else %}Nouveau{% endif %} médecin référent</h1>
-  <form method="post">
+  <div class="mb-3">
+    {% if object %}
+      <a href="{% url 'patients_admin:medecin_referent_list' %}" class="btn btn-sm btn-outline-secondary">
+        <i class="bi bi-arrow-left"></i> Retour
+      </a>
+    {% elif patient_verrouille %}
+      <a href="{% url 'patients_admin:detail' patient_verrouille.pk %}"
+         class="btn btn-sm btn-outline-secondary">
+        <i class="bi bi-arrow-left"></i> Retour au patient
+      </a>
+    {% else %}
+      <a href="{% url 'patients_admin:medecin_referent_list' %}" class="btn btn-sm btn-outline-secondary">
+        <i class="bi bi-arrow-left"></i> Retour
+      </a>
+    {% endif %}
+  </div>
+
+  <h1 class="h3 mb-4">
+    {% if object %}Modifier le médecin référent{% else %}Nouveau médecin référent{% endif %}
+  </h1>
+
+  <form method="post" novalidate>
     {% csrf_token %}
+
+    {% if patient_verrouille %}
+      {{ form.patient }}
+      <div class="alert alert-light border mb-3">
+        <strong>Patient :</strong> {{ patient_verrouille.nom_complet }}
+        <span class="badge bg-secondary ms-2">{{ patient_verrouille.numero_patient }}</span>
+      </div>
+    {% else %}
+      <div class="mb-3">
+        <label class="form-label" for="{{ form.patient.id_for_label }}">Patient *</label>
+        {{ form.patient }}
+        {% if form.patient.errors %}<div class="text-danger small">{{ form.patient.errors|join:", " }}</div>{% endif %}
+      </div>
+    {% endif %}
+
     <div class="row g-3">
-      <div class="col-12"><label class="form-label">Patient *</label>{{ form.patient }}</div>
-      <div class="col-12"><label class="form-label">Médecin *</label>{{ form.medecin }}</div>
-      <div class="col-12 col-md-6"><label class="form-label">Date de début</label>{{ form.date_debut }}</div>
-      <div class="col-12 col-md-6"><label class="form-label">Date de fin</label>{{ form.date_fin }}</div>
-      <div class="col-12"><label class="form-label">Notes</label>{{ form.notes }}</div>
-      <div class="col-12"><div class="form-check">{{ form.actif }} <label class="form-check-label">Actif</label></div></div>
+      <div class="col-12">
+        <label class="form-label" for="{{ form.medecin.id_for_label }}">Médecin *</label>
+        {{ form.medecin }}
+        {% if form.medecin.errors %}<div class="text-danger small">{{ form.medecin.errors|join:", " }}</div>{% endif %}
+      </div>
+      <div class="col-12 col-md-6">
+        <label class="form-label" for="{{ form.date_debut.id_for_label }}">Date de début</label>
+        {{ form.date_debut }}
+      </div>
+      <div class="col-12 col-md-6">
+        <label class="form-label" for="{{ form.date_fin.id_for_label }}">Date de fin</label>
+        {{ form.date_fin }}
+      </div>
+      <div class="col-12">
+        <label class="form-label" for="{{ form.notes.id_for_label }}">Notes</label>
+        {{ form.notes }}
+      </div>
+      <div class="col-12">
+        <div class="form-check">
+          {{ form.actif }}
+          <label class="form-check-label" for="{{ form.actif.id_for_label }}">Actif</label>
+        </div>
+      </div>
     </div>
+
+    {% if form.non_field_errors %}
+      <div class="alert alert-danger mt-3">{{ form.non_field_errors|join:" " }}</div>
+    {% endif %}
+
     <div class="d-flex gap-2 mt-4">
-      <button class="btn btn-primary">Enregistrer</button>
-      <a href="{% url 'patients:administrator:medecin_referent_list' %}" class="btn btn-outline-secondary">Annuler</a>
+      <button type="submit" class="btn btn-primary">Enregistrer</button>
+      {% if patient_verrouille %}
+        <a href="{% url 'patients_admin:detail' patient_verrouille.pk %}"
+           class="btn btn-outline-secondary">Annuler</a>
+      {% else %}
+        <a href="{% url 'patients_admin:medecin_referent_list' %}"
+           class="btn btn-outline-secondary">Annuler</a>
+      {% endif %}
     </div>
   </form>
 </div>
 {% endblock %}
+

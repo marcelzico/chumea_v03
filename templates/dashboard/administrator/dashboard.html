@@ -1,0 +1,296 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Tableau de bord — Administration{% endblock %}
+
+{% block extra_js %}
+  {{ block.super }}
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <script src="{% static 'dashboard/js/dashboard_admin.js' %}" defer></script>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+
+  {# ================= EN-TÊTE ================= #}
+  <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+    <div>
+      <h1 class="h3 mb-0">Tableau de bord administrateur</h1>
+      <p class="text-muted mb-0 small">Vue d'ensemble du système CHUMEA</p>
+    </div>
+    <div class="text-muted small">
+      Connecté en tant que <strong>{{ request.user.nom_complet }}</strong>
+    </div>
+  </div>
+
+  {# ================= STATISTIQUES SYSTÈME ================= #}
+  <div class="row g-3 mb-4">
+    <div class="col-6 col-md-3">
+      <div class="card h-100 border-primary">
+        <div class="card-body">
+          <div class="d-flex align-items-center justify-content-between">
+            <div>
+              <div class="text-muted small text-uppercase">Patients</div>
+              <div class="h3 mb-0">{{ stats.patients_total }}</div>
+              <div class="small text-success">
+                +{{ stats.patients_ce_mois }} ce mois
+              </div>
+            </div>
+            <i class="bi bi-people text-primary" style="font-size: 2rem;"></i>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-6 col-md-3">
+      <div class="card h-100 border-success">
+        <div class="card-body">
+          <div class="d-flex align-items-center justify-content-between">
+            <div>
+              <div class="text-muted small text-uppercase">Utilisateurs actifs</div>
+              <div class="h3 mb-0">{{ stats.utilisateurs_actifs }}</div>
+            </div>
+            <i class="bi bi-person-check text-success" style="font-size: 2rem;"></i>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-6 col-md-3">
+      <div class="card h-100 border-info">
+        <div class="card-body">
+          <div class="d-flex align-items-center justify-content-between">
+            <div>
+              <div class="text-muted small text-uppercase">Profils actifs</div>
+              <div class="h3 mb-0">{{ stats.profils_actifs }}</div>
+            </div>
+            <i class="bi bi-person-badge text-info" style="font-size: 2rem;"></i>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-6 col-md-3">
+      <div class="card h-100 border-warning">
+        <div class="card-body">
+          <div class="d-flex align-items-center justify-content-between">
+            <div>
+              <div class="text-muted small text-uppercase">Nouveau-nés (30j)</div>
+              <div class="h3 mb-0">{{ stats.nouveaux_nes_30j }}</div>
+              <div class="small text-muted">Nés ces 30 derniers jours</div>
+            </div>
+            <i class="bi bi-heart-pulse text-warning" style="font-size: 2rem;"></i>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  {# ================= GRAPHIQUES ================= #}
+  <div class="row g-4 mb-4">
+
+    {# ---- Patients créés par mois (12 mois) ---- #}
+    <div class="col-12 col-lg-8">
+      <div class="card h-100">
+        <div class="card-header">
+          <i class="bi bi-bar-chart"></i> Patients créés (12 derniers mois)
+        </div>
+        <div class="card-body">
+          <canvas id="chartPatientsParMois" style="max-height: 300px;"></canvas>
+        </div>
+      </div>
+    </div>
+
+    {# ---- Répartition par genre ---- #}
+    <div class="col-12 col-lg-4">
+      <div class="card h-100">
+        <div class="card-header">
+          <i class="bi bi-gender-ambiguous"></i> Répartition par genre
+        </div>
+        <div class="card-body">
+          <canvas id="chartRepartitionGenre" style="max-height: 300px;"></canvas>
+        </div>
+      </div>
+    </div>
+
+    {# ---- Tranches d'âge ---- #}
+    <div class="col-12 col-lg-6">
+      <div class="card h-100">
+        <div class="card-header">
+          <i class="bi bi-bar-chart-steps"></i> Répartition par tranche d'âge
+        </div>
+        <div class="card-body">
+          <canvas id="chartTranchesAge" style="max-height: 300px;"></canvas>
+        </div>
+      </div>
+    </div>
+
+    {# ---- Top communes ---- #}
+    <div class="col-12 col-lg-6">
+      <div class="card h-100">
+        <div class="card-header">
+          <i class="bi bi-geo-alt"></i> Top 10 des communes
+        </div>
+        <div class="card-body">
+          {% if chart_top_communes %}
+            <canvas id="chartTopCommunes" style="max-height: 300px;"></canvas>
+          {% else %}
+            <p class="text-muted text-center py-4 mb-0">
+              Aucune commune renseignée sur les patients.
+            </p>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+
+    {# ---- Groupes sanguins ---- #}
+    <div class="col-12 col-lg-6">
+      <div class="card h-100">
+        <div class="card-header">
+          <i class="bi bi-droplet"></i> Répartition par groupe sanguin
+        </div>
+        <div class="card-body">
+          <canvas id="chartGroupesSanguins" style="max-height: 300px;"></canvas>
+        </div>
+      </div>
+    </div>
+
+    {# ---- Top médecins référents ---- #}
+    <div class="col-12 col-lg-6">
+      <div class="card h-100">
+        <div class="card-header">
+          <i class="bi bi-person-badge"></i> Top 10 médecins référents
+        </div>
+        <div class="card-body">
+          {% if top_medecins_referents %}
+            <table class="table table-sm mb-0 align-middle">
+              <thead class="table-light">
+                <tr>
+                  <th style="width: 50px;">#</th>
+                  <th>Médecin</th>
+                  <th class="text-end">Patients</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for m in top_medecins_referents %}
+                  <tr>
+                    <td class="text-muted">{{ forloop.counter }}</td>
+                    <td>{{ m.medecin }}</td>
+                    <td class="text-end">
+                      <span class="badge bg-primary">{{ m.total }}</span>
+                    </td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          {% else %}
+            <p class="text-muted text-center py-4 mb-0">
+              Aucun médecin référent actif.
+            </p>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  {# ================= LISTES ================= #}
+  <div class="row g-4">
+
+    {# ---- Liens rapides ---- #}
+    <div class="col-12 col-lg-4">
+      <div class="card h-100">
+        <div class="card-header"><i class="bi bi-lightning"></i> Accès rapide</div>
+        <div class="list-group list-group-flush">
+          <a href="{% url 'patients_admin:list' %}" class="list-group-item list-group-item-action">
+            <i class="bi bi-people"></i> Patients
+            <span class="badge bg-secondary ms-2">{{ stats.patients_total }}</span>
+          </a>
+          <a href="{% url 'patients_admin:create' %}" class="list-group-item list-group-item-action">
+            <i class="bi bi-person-plus"></i> Nouveau patient
+          </a>
+          <a href="{% url 'patients_admin:import' %}" class="list-group-item list-group-item-action">
+            <i class="bi bi-upload"></i> Importer patients (CSV)
+          </a>
+          <a href="{% url 'utilisateur_admin:user_list' %}" class="list-group-item list-group-item-action">
+            <i class="bi bi-person-gear"></i> Utilisateurs
+            <span class="badge bg-secondary ms-2">{{ stats.utilisateurs_actifs }}</span>
+          </a>
+          <a href="{% url 'utilisateur_admin:profil_list' %}" class="list-group-item list-group-item-action">
+            <i class="bi bi-person-vcard"></i> Profils
+            <span class="badge bg-secondary ms-2">{{ stats.profils_actifs }}</span>
+          </a>
+          <a href="/admin/" class="list-group-item list-group-item-action text-muted">
+            <i class="bi bi-tools"></i> Admin Django (technique)
+          </a>
+        </div>
+      </div>
+    </div>
+
+    {# ---- Derniers patients ---- #}
+    <div class="col-12 col-lg-4">
+      <div class="card h-100">
+        <div class="card-header d-flex justify-content-between align-items-center">
+          <span><i class="bi bi-clock-history"></i> Derniers patients</span>
+          <a href="{% url 'patients_admin:list' %}" class="small">Tout voir</a>
+        </div>
+        <ul class="list-group list-group-flush">
+          {% for p in derniers_patients %}
+            <li class="list-group-item d-flex justify-content-between align-items-center">
+              <div>
+                <a href="{% url 'patients_admin:detail' p.pk %}" class="text-decoration-none">
+                  {{ p.nom_complet }}
+                </a>
+                <div class="small text-muted">
+                  {{ p.numero_patient }} · {{ p.age_affiche }}
+                </div>
+              </div>
+            </li>
+          {% empty %}
+            <li class="list-group-item text-muted">Aucun patient.</li>
+          {% endfor %}
+        </ul>
+      </div>
+    </div>
+
+    {# ---- Derniers utilisateurs ---- #}
+    <div class="col-12 col-lg-4">
+      <div class="card h-100">
+        <div class="card-header d-flex justify-content-between align-items-center">
+          <span><i class="bi bi-person-plus"></i> Derniers utilisateurs</span>
+          <a href="{% url 'utilisateur_admin:user_list' %}" class="small">Gérer</a>
+        </div>
+        <ul class="list-group list-group-flush">
+          {% for u in derniers_utilisateurs %}
+            <li class="list-group-item d-flex justify-content-between align-items-center">
+              <div>
+                <a href="{% url 'utilisateur_admin:user_detail' u.pk %}" class="text-decoration-none">
+                  {{ u.nom_complet }}
+                </a>
+                <div class="small text-muted">{{ u.email }}</div>
+              </div>
+              {% if u.is_active %}
+                <span class="badge bg-success">Actif</span>
+              {% else %}
+                <span class="badge bg-secondary">Inactif</span>
+              {% endif %}
+            </li>
+          {% empty %}
+            <li class="list-group-item text-muted">Aucun utilisateur.</li>
+          {% endfor %}
+        </ul>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+{# ================= DONNÉES JSON POUR CHART.JS ================= #}
+{{ chart_patients_par_mois|json_script:"data-patients-par-mois" }}
+{{ chart_repartition_genre|json_script:"data-repartition-genre" }}
+{{ chart_tranches_age|json_script:"data-tranches-age" }}
+{{ chart_top_communes|json_script:"data-top-communes" }}
+{{ chart_groupes_sanguins|json_script:"data-groupes-sanguins" }}
+
+{% endblock %}
+

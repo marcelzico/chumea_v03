@@ -77,6 +77,29 @@ class PatientQuerySet(models.QuerySet):
             return self.filter(is_deleted=False)
         return self.none()
 
+    def rechercher_global(self, q):
+        """
+        Recherche multi-champs avec OR.
+
+        Un patient est retourné si `q` apparaît dans AU MOINS un des champs :
+        numero_patient, nom, prenom, telephone.
+
+        Utilisé par :
+        - la liste admin (/administration/patients/?q=...)
+        - la recherche clinicien (/clinician/patients/recherche/?q=...)
+        - l'API de recherche (/api/patients/recherche/?q=...)
+        """
+        q = (q or '').strip()
+        if not q:
+            return self.filter(is_deleted=False)
+        return self.filter(
+            Q(numero_patient__icontains=q)
+            | Q(nom__icontains=q)
+            | Q(prenom__icontains=q)
+            | Q(telephone__icontains=q),
+            is_deleted=False,
+        ).order_by('nom', 'prenom', 'date_naissance')
+
 
 # =============================================================================
 # Patient
@@ -142,6 +165,31 @@ class Patient(BaseModel):
             today.year - self.date_naissance.year
             - ((today.month, today.day) < (self.date_naissance.month, self.date_naissance.day))
         )
+
+    @property
+    def age_detaille(self):
+        """
+        Retourne l'âge détaillé : années, mois, jours, texte_court, texte_long,
+        categorie. Voir patients.services.age.
+        """
+        from patients.services.age import age_detaille
+        return age_detaille(self.date_naissance)
+    
+    @property
+    def age_affiche(self):
+        """
+        Version courte pour tableaux / badges : "5 jours", "3 mois 2 jours",
+        "12 ans 5 mois".
+
+        Pour le format complet (années + mois + jours), utiliser :
+            patient.age_detaille['texte_long']
+        """
+        return self.age_detaille['texte_court']
+
+    @property
+    def age_affiche_long(self):
+        """Version longue pour fiches patient : "2 ans, 5 mois et 20 jours"."""
+        return self.age_detaille['texte_long']
 
     @property
     def age_mois(self):

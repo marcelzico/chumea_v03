@@ -3,35 +3,76 @@
 
 {% block patients_content %}
 <div class="container-fluid py-4">
+
   <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
     <h1 class="h3 mb-0">Personnes à contacter</h1>
-    <a href="{% url 'patients:administrator:contact_create' %}" class="btn btn-primary">+ Nouveau contact</a>
+    <a href="{% url 'patients_admin:contact_create' %}{% if patient_filtre %}?patient={{ patient_filtre.pk }}{% endif %}"
+       class="btn btn-primary">
+      + Nouveau contact
+    </a>
   </div>
+
+  {% if patient_filtre %}
+    <div class="alert alert-info d-flex justify-content-between align-items-center">
+      <div>
+        <i class="bi bi-funnel"></i>
+        Contacts filtrés pour <strong>{{ patient_filtre.nom_complet }}</strong>
+        <span class="badge bg-secondary">{{ patient_filtre.numero_patient }}</span>
+      </div>
+      <a href="{% url 'patients_admin:contact_list' %}" class="btn btn-sm btn-outline-secondary">
+        Retirer le filtre
+      </a>
+    </div>
+  {% endif %}
+
   <div class="card">
     <div class="table-responsive">
       <table class="table table-hover align-middle mb-0">
         <thead class="table-light">
-          <tr><th>Patient</th><th>Nom</th><th>Relation</th><th>Téléphone</th><th>Principal</th><th></th></tr>
+          <tr>
+            <th>Patient</th><th>Nom</th><th>Relation</th>
+            <th>Téléphone</th><th>Principal</th><th></th>
+          </tr>
         </thead>
         <tbody>
           {% for c in contacts %}
             <tr>
-              <td><a href="{% url 'patients:administrator:detail' c.patient.pk %}">{{ c.patient.numero_patient }}</a></td>
+              <td>
+                <a href="{% url 'patients_admin:detail' c.patient.pk %}">
+                  {{ c.patient.numero_patient }}
+                </a>
+              </td>
               <td>{{ c.nom }} {{ c.prenom }}</td>
               <td>{{ c.get_relation_display }}</td>
               <td>{{ c.telephone|default:"—" }}</td>
-              <td>{% if c.principal %}<span class="badge bg-success">Oui</span>{% else %}—{% endif %}</td>
+              <td>
+                {% if c.principal %}
+                  <span class="badge bg-success">Oui</span>
+                {% else %}—{% endif %}
+              </td>
               <td class="text-end">
-                <a href="{% url 'patients:administrator:contact_update' c.pk %}" class="btn btn-sm btn-outline-secondary">Modifier</a>
+                <a href="{% url 'patients_admin:contact_update' c.pk %}"
+                   class="btn btn-sm btn-outline-secondary">Modifier</a>
               </td>
             </tr>
           {% empty %}
-            <tr><td colspan="6" class="text-center text-muted py-4">Aucun contact.</td></tr>
+            <tr><td colspan="6" class="text-center text-muted py-4">
+              {% if patient_filtre %}
+                Aucun contact pour ce patient.
+                <a href="{% url 'patients_admin:contact_create' %}?patient={{ patient_filtre.pk }}">
+                  Ajouter le premier
+                </a>
+              {% else %}
+                Aucun contact.
+              {% endif %}
+            </td></tr>
           {% endfor %}
         </tbody>
       </table>
     </div>
   </div>
+
   {% include "patients/_partials/_pagination.html" %}
 </div>
 {% endblock %}
+

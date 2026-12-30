@@ -1,0 +1,95 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Connexion — CHUMEA{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+  <div class="row justify-content-center">
+    <div class="col-12 col-sm-10 col-md-8 col-lg-5">
+
+      <div class="text-center mb-4">
+        <h1 class="h3 mb-1">CHUMEA</h1>
+        <p class="text-muted small mb-0">
+          Centre Hospitalier Universitaire — Madagascar
+        </p>
+      </div>
+
+      <div class="card shadow-sm">
+        <div class="card-body p-4">
+          <h2 class="h5 mb-3 text-center">Connexion</h2>
+
+          {% if messages %}
+            {% for message in messages %}
+              <div class="alert alert-{{ message.tags|default:'info' }} alert-dismissible fade show" role="alert">
+                {{ message }}
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Fermer"></button>
+              </div>
+            {% endfor %}
+          {% endif %}
+
+          {% if form.errors %}
+            <div class="alert alert-danger" role="alert">
+              <i class="bi bi-exclamation-triangle"></i>
+              Email ou mot de passe incorrect.
+            </div>
+          {% endif %}
+
+          <form method="post" novalidate>
+            {% csrf_token %}
+            <input type="hidden" name="next" value="{{ next }}">
+
+            <div class="mb-3">
+              <label for="{{ form.username.id_for_label }}" class="form-label">
+                Email
+              </label>
+              <input type="email"
+                     name="{{ form.username.name }}"
+                     id="{{ form.username.id_for_label }}"
+                     class="form-control form-control-lg {% if form.username.errors %}is-invalid{% endif %}"
+                     placeholder="prenom.nom@chu.mg"
+                     value="{{ form.username.value|default:'' }}"
+                     autocomplete="username"
+                     autofocus
+                     required>
+              {% if form.username.errors %}
+                <div class="invalid-feedback">{{ form.username.errors|join:", " }}</div>
+              {% endif %}
+            </div>
+
+            <div class="mb-3">
+              <label for="{{ form.password.id_for_label }}" class="form-label">
+                Mot de passe
+              </label>
+              <input type="password"
+                     name="{{ form.password.name }}"
+                     id="{{ form.password.id_for_label }}"
+                     class="form-control form-control-lg {% if form.password.errors %}is-invalid{% endif %}"
+                     autocomplete="current-password"
+                     required>
+              {% if form.password.errors %}
+                <div class="invalid-feedback">{{ form.password.errors|join:", " }}</div>
+              {% endif %}
+            </div>
+
+            <button type="submit" class="btn btn-primary btn-lg w-100">
+              Se connecter
+            </button>
+          </form>
+
+          <div class="text-center mt-3">
+            <a href="{% url 'comptes:mot_de_passe_oublie' %}" class="small">
+              Mot de passe oublié ?
+            </a>
+          </div>
+        </div>
+      </div>
+
+      <p class="text-center text-muted small mt-4 mb-0">
+        Accès réservé au personnel autorisé du CHU.
+      </p>
+
+    </div>
+  </div>
+</div>
+{% endblock %}

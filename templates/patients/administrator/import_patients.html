@@ -1,0 +1,90 @@
+{% extends "patients/base_patients.html" %}
+
+{% block title %}Importer des patients — Administration{% endblock %}
+
+{% block patients_content %}
+<div class="container py-4">
+
+  <div class="mb-3">
+    <a href="{% url 'patients_admin:list' %}" class="btn btn-sm btn-outline-secondary">
+      <i class="bi bi-arrow-left"></i> Retour
+    </a>
+  </div>
+
+  <h1 class="h3 mb-4">Importer des patients (CSV)</h1>
+
+  <div class="row g-4">
+
+    <div class="col-12 col-lg-7">
+      <div class="card">
+        <div class="card-header">
+          <i class="bi bi-upload"></i> Fichier CSV
+        </div>
+        <div class="card-body">
+          <form method="post" enctype="multipart/form-data" novalidate>
+            {% csrf_token %}
+            <div class="mb-3">
+              <label class="form-label" for="{{ form.fichier.id_for_label }}">
+                {{ form.fichier.label }} *
+              </label>
+              {{ form.fichier }}
+              {% if form.fichier.errors %}
+                <div class="text-danger small">{{ form.fichier.errors|join:", " }}</div>
+              {% endif %}
+              <div class="form-text">{{ form.fichier.help_text }}</div>
+            </div>
+            <button type="submit" class="btn btn-primary">
+              <i class="bi bi-upload"></i> Importer
+            </button>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-12 col-lg-5">
+      <div class="card">
+        <div class="card-header">
+          <i class="bi bi-info-circle"></i> Format attendu
+        </div>
+        <div class="card-body">
+          <p class="small mb-2">
+            Le fichier doit contenir les colonnes suivantes (l'ordre est libre,
+            l'entête est obligatoire) :
+          </p>
+          <ul class="small mb-3">
+            <li><strong>Obligatoires</strong> : <code>nom</code>,
+                <code>prenom</code>, <code>genre</code> (M / F / I),
+                <code>date_naissance</code> (AAAA-MM-JJ ou JJ/MM/AAAA)</li>
+            <li><strong>Optionnelles</strong> : <code>lieu_naissance</code>,
+                <code>telephone</code>, <code>groupe_sanguin</code>,
+                <code>commune_nom</code>, <code>district_nom</code>,
+                <code>region_nom</code>, <code>province_nom</code>,
+                <code>fokontany_nom</code>, <code>fokontany_libre</code>,
+                <code>adresse_exacte</code></li>
+          </ul>
+          <p class="small mb-2">
+            Pour identifier une commune, renseignez les <strong>4 niveaux</strong>
+            simultanément (province, region, district, commune).
+          </p>
+          <p class="small mb-0">
+            Les doublons (nom + prénom + date de naissance + genre) sont ignorés
+            et signalés dans le rapport.
+          </p>
+
+          <hr>
+
+          <p class="small mb-2">
+            <strong>Télécharger un modèle</strong> :
+            <a href="{% url 'patients_admin:export' %}" class="text-decoration-none">
+              exporter un CSV existant
+            </a>
+            pour voir un exemple de format.
+          </p>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+{% endblock %}
+

@@ -1,0 +1,131 @@
+{% extends "utilisateur/base_utilisateur.html" %}
+
+{% block title %}Profils — Administration{% endblock %}
+
+{% block utilisateur_content %}
+<div class="container-fluid py-4">
+
+  <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+    <h1 class="h3 mb-0">Profils</h1>
+    <div class="d-flex gap-2">
+      <a href="{% url 'utilisateur_admin:user_list' %}" class="btn btn-outline-primary">
+        <i class="bi bi-people"></i> Utilisateurs
+      </a>
+      <a href="{% url 'utilisateur_admin:profil_create' %}" class="btn btn-primary">
+        <i class="bi bi-plus-lg"></i> Nouveau profil
+      </a>
+    </div>
+  </div>
+
+  {# ---- Filtres ---- #}
+  <form method="get" class="card mb-3">
+    <div class="card-body">
+      <div class="row g-2">
+        <div class="col-12 col-md-3">
+          <select name="utilisateur" class="form-select">
+            <option value="">— Utilisateur —</option>
+            {% for u in utilisateurs_choices %}
+              <option value="{{ u.pk }}"
+                      {% if filtres.utilisateur == u.pk|stringformat:"s" %}selected{% endif %}>
+                {{ u.nom_complet }}
+              </option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="col-6 col-md-2">
+          <select name="role" class="form-select">
+            <option value="">— Rôle —</option>
+            {% for code, label in profils_choices %}
+              <option value="{{ code }}" {% if filtres.role == code %}selected{% endif %}>
+                {{ label }}
+              </option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="col-6 col-md-2">
+          <select name="service" class="form-select">
+            <option value="">— Service —</option>
+            {% for s in services_choices %}
+              <option value="{{ s.pk }}"
+                      {% if filtres.service == s.pk|stringformat:"s" %}selected{% endif %}>
+                {{ s.nom }}
+              </option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="col-6 col-md-2">
+          <select name="actif" class="form-select">
+            <option value="">— État —</option>
+            <option value="1" {% if filtres.actif == '1' %}selected{% endif %}>Actif</option>
+            <option value="0" {% if filtres.actif == '0' %}selected{% endif %}>Inactif</option>
+          </select>
+        </div>
+        <div class="col-6 col-md-3 d-flex gap-1">
+          <button type="submit" class="btn btn-outline-secondary flex-grow-1">Filtrer</button>
+          <a href="{% url 'utilisateur_admin:profil_list' %}"
+             class="btn btn-outline-secondary" title="Effacer">
+            <i class="bi bi-x-lg"></i>
+          </a>
+        </div>
+      </div>
+    </div>
+  </form>
+
+  {# ---- Tableau ---- #}
+  <div class="card">
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0">
+        <thead class="table-light">
+          <tr>
+            <th>Utilisateur</th>
+            <th>Titre</th>
+            <th>Rôle</th>
+            <th>Service</th>
+            <th>Spécialité</th>
+            <th>État</th>
+            <th class="text-end">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for p in profils %}
+            <tr>
+              <td>
+                <a href="{% url 'utilisateur_admin:user_detail' p.utilisateur.pk %}"
+                   class="text-decoration-none">
+                  {{ p.utilisateur.nom_complet }}
+                </a>
+              </td>
+              <td>{{ p.get_titre_display|default:"—" }}</td>
+              <td><strong>{{ p.get_profil_display }}</strong></td>
+              <td>{{ p.service.nom }}</td>
+              <td>{{ p.get_specialite_display|default:"—" }}</td>
+              <td>
+                {% if p.actif %}
+                  <span class="badge bg-success">Actif</span>
+                {% else %}
+                  <span class="badge bg-secondary">Inactif</span>
+                {% endif %}
+              </td>
+              <td class="text-end">
+                <a href="{% url 'utilisateur_admin:profil_update' p.pk %}"
+                   class="btn btn-sm btn-outline-secondary">Modifier</a>
+                <a href="{% url 'utilisateur_admin:profil_delete' p.pk %}"
+                   class="btn btn-sm btn-outline-danger">Supprimer</a>
+              </td>
+            </tr>
+          {% empty %}
+            <tr>
+              <td colspan="6" class="text-center text-muted py-4">
+                Aucun profil ne correspond aux critères.
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  {% include "utilisateur/_partials/_pagination.html" %}
+</div>
+{% endblock %}
+

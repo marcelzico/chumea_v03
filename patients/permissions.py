@@ -14,10 +14,10 @@ from permissions.services import (
 # Couche 1 — Identité hospitalière
 # -----------------------------------------------------------------------------
 def patient_identite_visible(user, patient) -> bool:
-    """Toute identité de patient est visible à tout clinicien authentifié du CHU."""
+    """Couche 1 : identité visible à tout clinicien du CHU."""
     if not user or not user.is_authenticated:
         return False
-    return user.is_clinician() or user.is_administrator() or user.is_superuser
+    return user.is_clinician() or user.is_administrator()
 
 
 # -----------------------------------------------------------------------------
@@ -72,16 +72,10 @@ def patient_a_resume_sortie_publie(user, patient) -> bool:
 # Agrégateur : accès clinique complet
 # -----------------------------------------------------------------------------
 def patient_acces_clinique_complet(user, patient) -> bool:
-    """
-    Accès complet (Couches 2+3+4) :
-    - administrateur / superuser
-    - médecin référent
-    - épisode dans un service de l'utilisateur
-    - résumé de sortie publié
-    """
+    """Couches 2/3/4 : accès clinique complet."""
     if not user or not user.is_authenticated:
         return False
-    if user.is_superuser or user.is_administrator():
+    if user.is_administrator():
         return True
     if patient_est_medecin_referent(user, patient):
         return True
@@ -93,15 +87,10 @@ def patient_acces_clinique_complet(user, patient) -> bool:
 
 
 def patient_peut_etre_modifie(user, patient) -> bool:
-    """
-    Qui peut modifier l'identité d'un patient ?
-    - administrateur / superuser
-    - médecin référent
-    (les autres cliniciens ont accès en lecture seule à l'identité)
-    """
+    """Qui peut modifier l'identité d'un patient ?"""
     if not user or not user.is_authenticated:
         return False
-    if user.is_superuser or user.is_administrator():
+    if user.is_administrator():
         return True
     return patient_est_medecin_referent(user, patient)
 

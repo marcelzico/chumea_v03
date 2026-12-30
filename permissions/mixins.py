@@ -1,64 +1,93 @@
 # permissions/mixins.py
 """
 Mixins réutilisables pour les vues Administrator et Clinician.
+
+RÈGLE : aucune référence à `is_superuser` dans ce module.
 """
 
-from django.contrib.auth.mixins import LoginRequiredMixin, UserPassesTestMixin
+from django.contrib.auth.mixins import LoginRequiredMixin
 from django.core.exceptions import PermissionDenied
 from django.shortcuts import get_object_or_404
 
 from .services import (
     filter_queryset_by_service,
-    user_can_access_object,
     require_service_access,
     get_user_services,
 )
 
 
-class AdministratorRequiredMixin(LoginRequiredMixin, UserPassesTestMixin):
+# =============================================================================
+# Mixins d'accès par espace
+# =============================================================================
+class AdministratorRequiredMixin(LoginRequiredMixin):
     """
-    Autorise uniquement les utilisateurs ayant un profil administrateur
-    (ou superuser).
+    Restreint aux utilisateurs ayant AU MOINS UN profil actif dont le rôle
+    appartient à PROFILS_ADMINISTRATEUR.
+
+    - N'utilise JAMAIS is_superuser ni is_staff.
+    - Ne redirige JAMAIS vers /admin/.
+    - Lève PermissionDenied (403) sinon.
     """
-    def test_func(self):
-        user = self.request.user
-        return user.is_superuser or (
-            hasattr(user, 'is_administrator') and user.is_administrator()
-        )
+    raise_exception = True
 
-    def handle_no_permission(self):
-        raise PermissionDenied("Accès réservé aux administrateurs.")
+    def dispatch(self, request, *args, **kwargs):
+        if not request.user.is_authenticated:
+            return self.handle_no_permission()
+        if not request.user.is_administrator():
+            raise PermissionDenied(
+                "Accès réservé aux administrateurs CHUMEA. "
+                "Votre compte n'a pas de profil administrateur actif."
+            )
+        return super().dispatch(request, *args, **kwargs)
 
 
-class ClinicianRequiredMixin(LoginRequiredMixin, UserPassesTestMixin):
+class ClinicianRequiredMixin(LoginRequiredMixin):
     """
-    Autorise uniquement les utilisateurs ayant un profil clinicien
-    (ou superuser).
+    Restreint aux utilisateurs ayant AU MOINS UN profil actif dont le rôle
+    appartient à PROFILS_CLINICIEN.
+
+    - N'utilise JAMAIS is_superuser.
+    - Ne redirige JAMAIS vers /admin/.
+    - Lève PermissionDenied (403) sinon.
     """
-    def test_func(self):
-        user = self.request.user
-        return user.is_superuser or (
-            hasattr(user, 'is_clinician') and user.is_clinician()
-        )
+    raise_exception = True
 
-    def handle_no_permission(self):
-        raise PermissionDenied("Accès réservé aux cliniciens.")
+    def dispatch(self, request, *args, **kwargs):
+        if not request.user.is_authenticated:
+            return self.handle_no_permission()
+        if not request.user.is_clinician():
+            raise PermissionDenied(
+                "Accès réservé aux cliniciens CHUMEA. "
+                "Votre compte n'a pas de profil clinicien actif."
+            )
+        return super().dispatch(request, *args, **kwargs)
 
 
+# =============================================================================
+# Mixins de portée par service
+# =============================================================================
 class ServiceScopeQuerysetMixin:
     """
-    À utiliser sur les ListView / DetailView / UpdateView…
-    Filtre automatiquement le queryset selon les services de l'utilisateur.
+    À combiner avec ListView. Filtre `get_queryset()` pour ne garder que
+    les objets des services de l'utilisateur.
+
+    Attributs configurables :
+    - service_field : chemin vers le Service (ex. 'service', 'admission__service').
+      Si None, détection automatique (voir `filter_queryset_by_service`).
     """
+    service_field = None
+
     def get_queryset(self):
         qs = super().get_queryset()
-        return filter_queryset_by_service(self.request.user, qs)
+        return filter_queryset_by_service(
+            self.request.user, qs, service_field=self.service_field,
+        )
 
 
 class ServiceScopeObjectMixin:
     """
-    Vérifie que l'utilisateur a le droit d'accéder à l'objet
-    (DetailView, UpdateView, DeleteView…).
+    À combiner avec DetailView / UpdateView / DeleteView.
+    Vérifie que l'objet récupéré appartient à un service de l'utilisateur.
     """
     def get_object(self, queryset=None):
         obj = super().get_object(queryset)
@@ -66,10 +95,18 @@ class ServiceScopeObjectMixin:
         return obj
 
 
+# =============================================================================
+# Mixin de contexte patient (côté clinicien)
+# =============================================================================
 class ClinicianPatientContextMixin:
     """
     Pour les vues clinicien qui travaillent dans le contexte d'un patient.
-    Récupère le patient depuis l'URL (patient_pk) et le met à disposition.
+
+    - Récupère le patient depuis l'URL (`patient_pk`).
+    - L'injecte dans `self.patient` et dans le contexte du template.
+    - ⚠️ Ne vérifie PAS l'accès complet — c'est aux vues de le faire via
+      `patients.permissions.patient_acces_clinique_complet()` (Couches 2/3/4).
+      La Couche 1 (identité) est déjà ouverte à tout clinicien.
     """
     patient_url_kwarg = 'patient_pk'
     patient = None
@@ -79,8 +116,6 @@ class ClinicianPatientContextMixin:
         patient_pk = kwargs.get(self.patient_url_kwarg)
         if patient_pk:
             self.patient = get_object_or_404(Patient, pk=patient_pk)
-            # On pourrait aussi vérifier ici que le clinicien
-            # a le droit de voir ce patient (via ses admissions/services)
         return super().dispatch(request, *args, **kwargs)
 
     def get_context_data(self, **kwargs):
@@ -90,19 +125,27 @@ class ClinicianPatientContextMixin:
         return ctx
 
 
+# =============================================================================
+# Mixin de formulaire scopé
+# =============================================================================
 class ServiceScopedFormMixin:
     """
-    Pour les CreateView / UpdateView côté clinicien.
-    Limite les choix de Service dans le formulaire
-    aux services autorisés de l'utilisateur.
+    À combiner avec CreateView / UpdateView côté clinicien.
+    Limite les choix des champs ForeignKey vers Service aux services
+    accessibles par l'utilisateur.
+
+    Attribut configurable :
+    - service_form_fields : tuple de noms de champs de formulaire à restreindre.
+      Défaut : ('service',).
     """
+    service_form_fields = ('service',)
+
     def get_form(self, form_class=None):
         form = super().get_form(form_class)
         user = self.request.user
-
-        if hasattr(form, 'fields') and 'service' in form.fields:
-            form.fields['service'].queryset = get_user_services(user)
-
+        services = get_user_services(user)
+        for field_name in self.service_form_fields:
+            if hasattr(form, 'fields') and field_name in form.fields:
+                form.fields[field_name].queryset = services
         return form
-
 

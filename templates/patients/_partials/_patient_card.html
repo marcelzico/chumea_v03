@@ -8,7 +8,7 @@
         <div class="text-muted">
           <span class="badge bg-secondary">{{ patient.numero_patient }}</span>
           <span class="ms-2">{{ patient.get_genre_display }}</span>
-          <span class="ms-2">{{ patient.age }} ans</span>
+          <span class="ms-2">{{ patient.age_affiche }}</span>
           {% if patient.date_naissance %}
             <span class="ms-2 text-muted small">({{ patient.date_naissance|date:"d/m/Y" }})</span>
           {% endif %}

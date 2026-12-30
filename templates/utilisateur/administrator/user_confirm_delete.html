@@ -1,0 +1,31 @@
+{% extends "utilisateur/base_utilisateur.html" %}
+
+{% block title %}Supprimer {{ utilisateur.nom_complet }}{% endblock %}
+
+{% block utilisateur_content %}
+<div class="container py-5">
+  <div class="card border-danger mx-auto" style="max-width: 560px;">
+    <div class="card-header bg-danger-subtle text-danger-emphasis">
+      <i class="bi bi-exclamation-triangle"></i> Suppression
+    </div>
+    <div class="card-body">
+      <p>Voulez-vous vraiment supprimer l'utilisateur :</p>
+      <p class="mb-3"><strong>{{ utilisateur.nom_complet }}</strong><br>
+        <span class="text-muted small">{{ utilisateur.email }}</span>
+      </p>
+      <p class="text-muted small">
+        Cette action est un <strong>soft delete</strong> : l'utilisateur
+        et ses profils sont marqués comme supprimés mais restent en base.
+        Pour le réactiver, un développeur devra intervenir.
+      </p>
+      <form method="post" class="d-flex gap-2">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-danger">Supprimer</button>
+        <a href="{% url 'utilisateur_admin:user_detail' utilisateur.pk %}"
+           class="btn btn-outline-secondary">Annuler</a>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}
+

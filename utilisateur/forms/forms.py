@@ -4,8 +4,8 @@ from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError
 
 from core.forms import BootstrapFormMixin
-from .models import Profil, Utilisateur
-from .constants import PROFIL_CHOICES, SPECIALITE_CHOICES
+from ..models import Profil, Utilisateur
+from ..constants import PROFIL_CHOICES, SPECIALITE_CHOICES
 
 
 class LoginForm(AuthenticationForm):

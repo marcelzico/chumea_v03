@@ -5,9 +5,35 @@
   </div>
   <nav class="nav flex-column">
     <div class="nav-section">Principal</div>
-    <a class="nav-link" href="/"><i class="bi bi-speedometer2"></i> Tableau de bord</a>
-    <a class="nav-link" href="{% url 'patients_administrator:list' %}"><i class="bi bi-people"></i> Patients admin</a>
-    <a class="nav-link" href="{% url 'patients_clinician:search' %}"><i class="bi bi-people"></i> Patients clinicien</a>
+
+    {% if request.user.is_administrator %}
+      <li class="nav-item">
+        <a class="nav-link" href="{% url 'dashboard:administrator' %}">
+          Dashboard admin
+        </a>
+      </li>
+    {% endif %}
+    {% if request.user.is_clinician %}
+      <li class="nav-item">
+        <a class="nav-link" href="{% url 'dashboard:clinician' %}">
+          Dashboard clinicien
+        </a>
+      </li>
+    {% endif %}
+
+    {% if request.user.is_administrator %}
+      <a class="nav-link" href="{% url 'patients_admin:list' %}">
+        <i class="bi bi-people"></i> 
+        Patients admin
+      </a>
+    {% endif %}
+    {% if request.user.is_clinician %}
+      <a class="nav-link" href="{% url 'patients_clinician:search' %}">
+        <i class="bi bi-people"></i> 
+        Patients clinicien
+      </a>
+    {% endif %}
+
     
     <div class="nav-section">Référentiels</div>
     <a class="nav-link {% if '/geographie' in request.path %}active{% endif %}" href="{% url 'geographie_web:accueil' %}">
@@ -23,5 +49,11 @@
     <a class="nav-link" href="/permissions/droits/"><i class="bi bi-shield-lock"></i> Droits d'accès</a>
     <a class="nav-link" href="/admin/" target="_blank"><i class="bi bi-gear"></i> Admin Django</a>
     <a class="nav-link" href="/api/docs/" target="_blank"><i class="bi bi-code-square"></i> API Swagger</a>
+
   </nav>
+
 </aside>
+
+
+
+

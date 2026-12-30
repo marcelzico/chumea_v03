@@ -4,6 +4,9 @@ Aucun formulaire de création ne contient de champ `patient`.
 
 Namespaces URL : patients:clinician:*
 """
+from django.views import View
+from django.utils.decorators import method_decorator
+from django.views.decorators.http import require_POST
 from django.contrib import messages
 from django.shortcuts import get_object_or_404, redirect
 from django.urls import reverse
@@ -27,23 +30,28 @@ from patients.forms.clinician import (
     MedecinReferentClinicianForm,
 )
 from utilisateur.constants import PROFILS_SOUS_SUPERVISION
+from django.utils import timezone
+from django.core.exceptions import PermissionDenied
 
 
 # -----------------------------------------------------------------------------
 # Recherche patient (point d'entrée du tableau de bord clinicien)
 # -----------------------------------------------------------------------------
+# patients/views/clinician.py
+
 class PatientRechercheView(ClinicianRequiredMixin, TemplateView):
     template_name = 'patients/clinician/patient_search.html'
 
     def get_context_data(self, **kwargs):
         ctx = super().get_context_data(**kwargs)
         q = self.request.GET.get('q', '').strip()
-        # Couche 1 : recherche d'identité toujours accessible
-        qs = Patient.objects.identite_pour(self.request.user)
+
+        qs = Patient.objects.filter(is_deleted=False)
         if q:
-            qs = qs.rechercher(numero_patient=q, nom=q, prenom=q)
+            qs = qs.rechercher_global(q)
         else:
             qs = qs.none()
+
         ctx['q'] = q
         ctx['patients'] = qs[:50]
         return ctx
@@ -62,7 +70,6 @@ class DossierCliniquePatientView(ClinicianRequiredMixin, DetailView):
     def get_object(self, queryset=None):
         patient = get_object_or_404(Patient, pk=self.kwargs['patient_pk'])
         if not patient_identite_visible(self.request.user, patient):
-            from django.core.exceptions import PermissionDenied
             raise PermissionDenied
         return patient
 
@@ -104,7 +111,6 @@ class PatientClinicianUpdateView(ClinicianRequiredMixin, UpdateView):
     def get_object(self, queryset=None):
         patient = get_object_or_404(Patient, pk=self.kwargs['patient_pk'])
         if not patient_peut_etre_modifie(self.request.user, patient):
-            from django.core.exceptions import PermissionDenied
             raise PermissionDenied
         return patient
 
@@ -127,7 +133,6 @@ class PersonneContacterClinicianCreateView(ClinicianRequiredMixin, CreateView):
     def dispatch(self, request, *args, **kwargs):
         self.patient = get_object_or_404(Patient, pk=kwargs['patient_pk'])
         if not patient_acces_clinique_complet(request.user, self.patient):
-            from django.core.exceptions import PermissionDenied
             raise PermissionDenied
         return super().dispatch(request, *args, **kwargs)
 
@@ -156,7 +161,6 @@ class DocumentPatientClinicianCreateView(ClinicianRequiredMixin, CreateView):
     def dispatch(self, request, *args, **kwargs):
         self.patient = get_object_or_404(Patient, pk=kwargs['patient_pk'])
         if not patient_acces_clinique_complet(request.user, self.patient):
-            from django.core.exceptions import PermissionDenied
             raise PermissionDenied
         return super().dispatch(request, *args, **kwargs)
 
@@ -164,20 +168,15 @@ class DocumentPatientClinicianCreateView(ClinicianRequiredMixin, CreateView):
         form.instance.patient = self.patient
         user = self.request.user
 
-        # Déterminer si l'utilisateur est sous supervision
-        profils_actifs = user.profils_actifs().values_list('role', flat=True)
-        sous_supervision = any(
-            r in PROFILS_SOUS_SUPERVISION for r in profils_actifs
-        )
-
-        if sous_supervision:
+        if user.is_under_supervision():
             form.instance.statut_validation = 'en_attente'
         else:
             form.instance.statut_validation = 'valide'
             form.instance.valide_par = user
-            from django.utils import timezone
             form.instance.date_validation = timezone.now()
 
+        messages.success(self.request, "Document ajouté.")
+        return super().form_valid(form)
         messages.success(self.request, "Document ajouté.")
         return super().form_valid(form)
     
@@ -201,7 +200,6 @@ class MedecinReferentClinicianCreateView(ClinicianRequiredMixin, CreateView):
     def dispatch(self, request, *args, **kwargs):
         self.patient = get_object_or_404(Patient, pk=kwargs['patient_pk'])
         if not patient_acces_clinique_complet(request.user, self.patient):
-            from django.core.exceptions import PermissionDenied
             raise PermissionDenied
         return super().dispatch(request, *args, **kwargs)
 
@@ -219,31 +217,22 @@ class MedecinReferentClinicianCreateView(ClinicianRequiredMixin, CreateView):
         return ctx
 
 
-
-from django.views import View
-from django.utils.decorators import method_decorator
-from django.views.decorators.http import require_POST
-
-
 class DocumentPatientValiderView(ClinicianRequiredMixin, View):
     """POST — un médecin valide un document en attente."""
 
     def post(self, request, patient_pk, document_pk):
         patient = get_object_or_404(Patient, pk=patient_pk)
         if not patient_acces_clinique_complet(request.user, patient):
-            from django.core.exceptions import PermissionDenied
             raise PermissionDenied
         document = get_object_or_404(DocumentPatient, pk=document_pk, patient=patient)
 
-        # Seul un médecin (pas sous supervision) peut valider
-        profils_actifs = request.user.profils_actifs().values_list('role', flat=True)
-        if any(r in PROFILS_SOUS_SUPERVISION for r in profils_actifs):
+        if request.user.is_under_supervision():
             messages.error(request, "Vous n'êtes pas autorisé à valider un document.")
-            return redirect('patients:clinician:dossier', patient_pk=patient.pk)
+            return redirect('patients_clinician:dossier', patient_pk=patient.pk)
 
         document.valider(request.user)
         messages.success(request, "Document validé.")
-        return redirect('patients:clinician:dossier', patient_pk=patient.pk)
+        return redirect('patients_clinician:dossier', patient_pk=patient.pk)
 
 
 class DocumentPatientRejeterView(ClinicianRequiredMixin, View):
@@ -252,22 +241,16 @@ class DocumentPatientRejeterView(ClinicianRequiredMixin, View):
     def post(self, request, patient_pk, document_pk):
         patient = get_object_or_404(Patient, pk=patient_pk)
         if not patient_acces_clinique_complet(request.user, patient):
-            from django.core.exceptions import PermissionDenied
             raise PermissionDenied
         document = get_object_or_404(DocumentPatient, pk=document_pk, patient=patient)
 
-        profils_actifs = request.user.profils_actifs().values_list('role', flat=True)
-        if any(r in PROFILS_SOUS_SUPERVISION for r in profils_actifs):
-            messages.error(request, "Vous n'êtes pas autorisé à rejeter un document.")
-            return redirect('patients:clinician:dossier', patient_pk=patient.pk)
+        if request.user.is_under_supervision():
+            messages.error(request, "Vous n'êtes pas autorisé à valider un document.")
+            return redirect('patients_clinician:dossier', patient_pk=patient.pk)
 
-        motif = request.POST.get('motif', '').strip()
-        if not motif:
-            messages.error(request, "Un motif de rejet est obligatoire.")
-            return redirect('patients:clinician:dossier', patient_pk=patient.pk)
+        document.valider(request.user)
+        messages.success(request, "Document validé.")
+        return redirect('patients_clinician:dossier', patient_pk=patient.pk)
 
-        document.rejeter(request.user, motif)
-        messages.success(request, "Document rejeté.")
-        return redirect('patients:clinician:dossier', patient_pk=patient.pk)
 
 

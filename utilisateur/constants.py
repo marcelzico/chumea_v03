@@ -5,7 +5,7 @@ PROFIL_CHOICES = [
     ('administrateur', 'Administrateur'),
     ('administrateur_technique', 'Administrateur technique'),
     ('ressource_humaine', 'Ressource humaine'),
-    ('secretaire', 'Sécrétaire'),
+    ('secretaire', 'Secrétaire'),
     ('agent_accueil', "Agent d'accueil"),
     ('caissier', 'Caissier'),
 
@@ -13,16 +13,18 @@ PROFIL_CHOICES = [
     ('medecin', 'Médecin'),
     ('interne', 'Interne'),
     ('etudiant_medecine', 'Étudiant en médecine'),
-    ('infirmier', 'Infirmier'),
+    ('infirmier', 'Infirmier(ère)'),
     ('paramedical', 'Paramédical'),
     ('stagiaire_paramedical', 'Stagiaire paramédical'),
-    ('pharmacien', 'Pharmacien'),
+    ('pharmacien', 'Pharmacien(ne)'),
     ('etudiant_pharmacien', 'Étudiant en pharmacie'),
     ('responsable_service', 'Responsable de service'),
+
+    # ===== Cas particulier =====
     ('autre', 'Autre'),
 ]
 
-# Groupes utiles pour les helpers
+# --- Familles (spec §3.4) ---
 PROFILS_ADMINISTRATEUR = [
     'administrateur',
     'administrateur_technique',
@@ -44,7 +46,6 @@ PROFILS_CLINICIEN = [
     'responsable_service',
 ]
 
-# Profils qui peuvent nécessiter une validation médicale (règle model-by-model)
 PROFILS_SOUS_SUPERVISION = [
     'interne',
     'etudiant_medecine',
@@ -65,3 +66,14 @@ SPECIALITE_CHOICES = [
     ('sante_publique', 'Santé publique'),
     ('autre', 'Autre'),
 ]
+
+TITRE_CHOICES = [
+    ('', '—'),
+    ('pr', 'Professeur'),
+    ('dr', 'Docteur'),
+    ('me', 'Maître'),
+    ('m', 'Monsieur'),
+    ('mme', 'Madame'),
+    ('autre', 'Autre'),
+]
+

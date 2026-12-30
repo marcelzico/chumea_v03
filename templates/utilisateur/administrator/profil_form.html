@@ -1,0 +1,102 @@
+{% extends "utilisateur/base_utilisateur.html" %}
+
+{% block title %}{{ titre }} — Administration{% endblock %}
+
+{% block utilisateur_content %}
+<div class="container py-4">
+
+  <div class="mb-3">
+    <a href="{% url 'utilisateur_admin:profil_list' %}"
+       class="btn btn-sm btn-outline-secondary">
+      <i class="bi bi-arrow-left"></i> Retour
+    </a>
+  </div>
+
+  <h1 class="h3 mb-4">{{ titre }}</h1>
+
+  <form method="post" novalidate>
+    {% csrf_token %}
+
+    {% if form.non_field_errors %}
+      <div class="alert alert-danger">{{ form.non_field_errors|join:" " }}</div>
+    {% endif %}
+
+    <div class="row g-3">
+      <div class="col-12 col-md-6">
+        <label class="form-label" for="{{ form.utilisateur.id_for_label }}">Utilisateur *</label>
+        {{ form.utilisateur }}
+        {% if form.utilisateur.errors %}
+          <div class="text-danger small">{{ form.utilisateur.errors|join:", " }}</div>
+        {% endif %}
+      </div>
+      
+      <div class="col-12 col-md-6">
+        <label class="form-label" for="{{ form.titre.id_for_label }}">Titre</label>
+        {{ form.titre }}
+        <div class="form-text">Titre honorifique (Professeur, Docteur, etc.).</div>
+      </div>
+      <div class="col-12 col-md-6">
+        <label class="form-label" for="{{ form.profil.id_for_label }}">Rôle *</label>
+        {{ form.profil }}
+        {% if form.profil.errors %}
+          <div class="text-danger small">{{ form.profil.errors|join:", " }}</div>
+        {% endif %}
+      </div>
+      <div class="col-12 col-md-6">
+        <label class="form-label" for="{{ form.service.id_for_label }}">Service *</label>
+        {{ form.service }}
+        {% if form.service.errors %}
+          <div class="text-danger small">{{ form.service.errors|join:", " }}</div>
+        {% endif %}
+      </div>
+      <div class="col-12 col-md-6">
+        <label class="form-label" for="{{ form.specialite.id_for_label }}">Spécialité</label>
+        {{ form.specialite }}
+      </div>
+      <div class="col-12 col-md-6">
+        <label class="form-label" for="{{ form.identifiant_service.id_for_label }}">
+          Identifiant dans le service
+        </label>
+        {{ form.identifiant_service }}
+      </div>
+      <div class="col-12 col-md-6">
+        <label class="form-label" for="{{ form.identifiant_national.id_for_label }}">
+          Identifiant national
+        </label>
+        {{ form.identifiant_national }}
+        <div class="form-text">ONM pour les médecins, etc.</div>
+      </div>
+      <div class="col-12 col-md-6">
+        <label class="form-label" for="{{ form.date_debut.id_for_label }}">Date de début</label>
+        {{ form.date_debut }}
+      </div>
+      <div class="col-12 col-md-6">
+        <label class="form-label" for="{{ form.date_fin.id_for_label }}">Date de fin</label>
+        {{ form.date_fin }}
+        {% if form.date_fin.errors %}
+          <div class="text-danger small">{{ form.date_fin.errors|join:", " }}</div>
+        {% endif %}
+      </div>
+      <div class="col-12">
+        <label class="form-label" for="{{ form.biographie.id_for_label }}">Biographie</label>
+        {{ form.biographie }}
+      </div>
+      <div class="col-12">
+        <div class="form-check">
+          {{ form.actif }}
+          <label class="form-check-label" for="{{ form.actif.id_for_label }}">
+            Profil actif (l'utilisateur peut travailler dans ce service)
+          </label>
+        </div>
+      </div>
+    </div>
+
+    <div class="d-flex gap-2 mt-4">
+      <button type="submit" class="btn btn-primary">Enregistrer</button>
+      <a href="{% url 'utilisateur_admin:profil_list' %}"
+         class="btn btn-outline-secondary">Annuler</a>
+    </div>
+  </form>
+</div>
+{% endblock %}
+

@@ -54,6 +54,8 @@ INSTALLED_APPS = [
     
     # les apps de fonctionnalités
     'patients',
+    'comptes',
+    'dashboard',
     
 ]
 
@@ -117,9 +119,15 @@ AUTH_PASSWORD_VALIDATORS = [
     },
 ]
 
-LOGIN_URL = 'utilisateur:login'
-LOGIN_REDIRECT_URL = 'utilisateur:accueil'
-LOGOUT_REDIRECT_URL = 'utilisateur:login'
+# LOGIN_URL = 'utilisateur:login'
+# LOGIN_REDIRECT_URL = 'utilisateur:accueil'
+# LOGOUT_REDIRECT_URL = 'utilisateur:login'
+
+LOGIN_URL = '/connexion/'
+LOGIN_REDIRECT_URL = '/redirection/'
+LOGOUT_REDIRECT_URL = '/connexion/'
+
+PASSWORD_RESET_TIMEOUT = 60 * 60 * 24
 
 # Internationalization
 # https://docs.djangoproject.com/en/5.2/topics/i18n/
@@ -197,3 +205,6 @@ LOGGING = {
 }
 
 
+# --- Email (développement) ---
+EMAIL_BACKEND = 'django.core.mail.backends.console.EmailBackend'
+DEFAULT_FROM_EMAIL = 'CHUMEA <noreply@chu.mg>'

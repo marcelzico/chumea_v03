@@ -1,0 +1,35 @@
+{% extends "utilisateur/base_utilisateur.html" %}
+
+{% block title %}Supprimer le profil{% endblock %}
+
+{% block utilisateur_content %}
+<div class="container py-5">
+  <div class="card border-danger mx-auto" style="max-width: 560px;">
+    <div class="card-header bg-danger-subtle text-danger-emphasis">
+      <i class="bi bi-exclamation-triangle"></i> Suppression
+    </div>
+    <div class="card-body">
+      <p>Supprimer le profil suivant ?</p>
+      <p class="mb-3">
+        <strong>{{ profil.get_profil_display }}</strong>
+        — {{ profil.service.nom }}<br>
+        <span class="text-muted small">
+          Utilisateur : {{ profil.utilisateur.nom_complet }}
+        </span>
+      </p>
+      <p class="text-muted small">
+        L'utilisateur conservera son compte mais perdra l'accès au service
+        <strong>{{ profil.service.nom }}</strong>. Action réversible en base
+        mais pas via l'interface.
+      </p>
+      <form method="post" class="d-flex gap-2">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-danger">Supprimer</button>
+        <a href="{% url 'utilisateur_admin:user_detail' profil.utilisateur.pk %}"
+           class="btn btn-outline-secondary">Annuler</a>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}
+

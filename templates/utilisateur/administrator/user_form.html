@@ -1,0 +1,85 @@
+{% extends "utilisateur/base_utilisateur.html" %}
+
+{% block title %}{{ titre }} — Administration{% endblock %}
+
+{% block utilisateur_content %}
+<div class="container py-4">
+
+  <div class="mb-3">
+    <a href="{% url 'utilisateur_admin:user_list' %}" class="btn btn-sm btn-outline-secondary">
+      <i class="bi bi-arrow-left"></i> Retour
+    </a>
+  </div>
+
+  <h1 class="h3 mb-4">{{ titre }}</h1>
+
+  <form method="post" novalidate>
+    {% csrf_token %}
+
+    {% if form.non_field_errors %}
+      <div class="alert alert-danger">{{ form.non_field_errors|join:" " }}</div>
+    {% endif %}
+
+    <div class="row g-3">
+      <div class="col-12 col-md-6">
+        <label class="form-label" for="{{ form.email.id_for_label }}">Email *</label>
+        {{ form.email }}
+        {% if form.email.errors %}
+          <div class="text-danger small">{{ form.email.errors|join:", " }}</div>
+        {% endif %}
+        <div class="form-text">Identifiant de connexion.</div>
+      </div>
+      <div class="col-12 col-md-6">
+        <label class="form-label" for="{{ form.telephone.id_for_label }}">Téléphone</label>
+        {{ form.telephone }}
+      </div>
+      <div class="col-12 col-md-6">
+        <label class="form-label" for="{{ form.nom.id_for_label }}">Nom *</label>
+        {{ form.nom }}
+        {% if form.nom.errors %}
+          <div class="text-danger small">{{ form.nom.errors|join:", " }}</div>
+        {% endif %}
+      </div>
+      <div class="col-12 col-md-6">
+        <label class="form-label" for="{{ form.prenom.id_for_label }}">Prénom *</label>
+        {{ form.prenom }}
+        {% if form.prenom.errors %}
+          <div class="text-danger small">{{ form.prenom.errors|join:", " }}</div>
+        {% endif %}
+      </div>
+
+      {% if mode == 'create' %}
+        <div class="col-12 col-md-6">
+          <label class="form-label" for="{{ form.password1.id_for_label }}">{{ form.password1.label }} *</label>
+          {{ form.password1 }}
+          {% if form.password1.errors %}
+            <div class="text-danger small">{{ form.password1.errors|join:", " }}</div>
+          {% endif %}
+          <div class="form-text">{{ form.password1.help_text }}</div>
+        </div>
+        <div class="col-12 col-md-6">
+          <label class="form-label" for="{{ form.password2.id_for_label }}">{{ form.password2.label }} *</label>
+          {{ form.password2 }}
+          {% if form.password2.errors %}
+            <div class="text-danger small">{{ form.password2.errors|join:", " }}</div>
+          {% endif %}
+        </div>
+      {% endif %}
+
+      <div class="col-12">
+        <div class="form-check">
+          {{ form.is_active }}
+          <label class="form-check-label" for="{{ form.is_active.id_for_label }}">
+            Compte actif (l'utilisateur peut se connecter)
+          </label>
+        </div>
+      </div>
+    </div>
+
+    <div class="d-flex gap-2 mt-4">
+      <button type="submit" class="btn btn-primary">Enregistrer</button>
+      <a href="{% url 'utilisateur_admin:user_list' %}" class="btn btn-outline-secondary">Annuler</a>
+    </div>
+  </form>
+</div>
+{% endblock %}
