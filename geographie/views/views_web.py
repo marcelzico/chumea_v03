@@ -12,8 +12,8 @@ from django.views.generic import (
 from core.forms import SearchForm
 from core.imports import (valider_import, executer_import, 
     exporter_csv, exporter_xlsx, exporter_lignes)
-from .models import Province, Region, District, Commune, Fokontany
-from .forms import (
+from ..models import Province, Region, District, Commune, Fokontany
+from ..forms.forms import (
     ProvinceForm, RegionForm, DistrictForm, CommuneForm, FokontanyForm,
     RegionInlineFormSet, DistrictInlineFormSet,
     CommuneInlineFormSet, FokontanyInlineFormSet,

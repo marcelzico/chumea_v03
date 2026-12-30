@@ -39,7 +39,7 @@ urlpatterns = [
     # AUTRES APPLICATIONS
     # =========================================================================
     path('utilisateur/', include('utilisateur.urls.urls')),
-    path('geographie/', include('geographie.urls_web', namespace='geographie_web')),
+    path('geographie/', include('geographie.urls.urls_web', namespace='geographie_web')),
     path('etablissements/', include('etablissements.urls.urls_web')),
     path('administration/etablissements/', include('etablissements.urls.administrator')),
 

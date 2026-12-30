@@ -1,7 +1,7 @@
 from django import forms
 
 from core.forms import BootstrapFormMixin, make_inline_formset
-from .models import Province, Region, District, Commune, Fokontany
+from ..models import Province, Region, District, Commune, Fokontany
 
 
 # ---------------------------------------------------------------------------

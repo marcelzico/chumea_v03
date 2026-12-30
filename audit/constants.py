@@ -93,3 +93,33 @@ CATEGORIE_ETABLISSEMENT = 'etablissement'
 #     (CATEGORIE_ETABLISSEMENT, 'Établissements'),
 # ]
 
+# audit/constants.py — ajout à la fin
+
+# ---- Géographie ----
+ACTION_PROVINCE_CREE = 'province.cree'
+ACTION_PROVINCE_MODIFIE = 'province.modifie'
+ACTION_PROVINCE_SUPPRIME = 'province.supprime'
+
+ACTION_REGION_CREE = 'region.cree'
+ACTION_REGION_MODIFIE = 'region.modifie'
+ACTION_REGION_SUPPRIME = 'region.supprime'
+
+ACTION_DISTRICT_CREE = 'district.cree'
+ACTION_DISTRICT_MODIFIE = 'district.modifie'
+ACTION_DISTRICT_SUPPRIME = 'district.supprime'
+
+ACTION_COMMUNE_CREE = 'commune.cree'
+ACTION_COMMUNE_MODIFIE = 'commune.modifie'
+ACTION_COMMUNE_SUPPRIME = 'commune.supprime'
+
+ACTION_FOKONTANY_CREE = 'fokontany.cree'
+ACTION_FOKONTANY_MODIFIE = 'fokontany.modifie'
+ACTION_FOKONTANY_SUPPRIME = 'fokontany.supprime'
+
+CATEGORIE_GEOGRAPHIE = 'geographie'
+
+# Ajoutez à CATEGORIE_CHOICES :
+# (CATEGORIE_GEOGRAPHIE, 'Géographie'),
+
+
+

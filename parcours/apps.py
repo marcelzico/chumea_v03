@@ -1,7 +1,6 @@
 from django.apps import AppConfig
 
 
-class AdmissionConfig(AppConfig):
+class ParcoursConfig(AppConfig):
     default_auto_field = 'django.db.models.BigAutoField'
-    name = 'admission'
-    verbose_name='Admission'
+    name = 'parcours'

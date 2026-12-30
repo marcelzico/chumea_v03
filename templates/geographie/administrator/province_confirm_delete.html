@@ -1,0 +1,25 @@
+{% extends "geographie/base_geographie.html" %}
+
+{% block title %}Supprimer {{ objet.nom }}{% endblock %}
+
+{% block geographie_content %}
+<div class="container py-5">
+  <div class="card border-danger mx-auto" style="max-width: 560px;">
+    <div class="card-header bg-danger-subtle text-danger-emphasis">
+      <i class="bi bi-exclamation-triangle"></i> Suppression
+    </div>
+    <div class="card-body">
+      <p>Supprimer <strong>{{ objet.nom }}</strong> ?</p>
+      <p class="text-muted small">
+        La suppression sera refusée si des entités dépendantes actives existent.
+      </p>
+      <form method="post" class="d-flex gap-2">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-danger">Supprimer</button>
+        <a href="{% url 'geographie_admin:province_list' %}" class="btn btn-outline-secondary">Annuler</a>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}
+

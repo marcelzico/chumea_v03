@@ -1,6 +1,6 @@
 from rest_framework import viewsets, permissions
-from .models import Province, Region, District, Commune, Fokontany
-from .serializers import (
+from ..models import Province, Region, District, Commune, Fokontany
+from ..serializers import (
     ProvinceSerializer, RegionSerializer, DistrictSerializer,
     CommuneSerializer, FokontanySerializer,
 )

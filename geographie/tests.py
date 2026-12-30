@@ -4,7 +4,7 @@ from django.test import TestCase
 
 from core.imports import exporter_csv, exporter_lignes, valider_import
 from .models import Province, Region
-from .forms import RegionForm, FK_CONFIG
+from .forms.administrator import RegionForm, FK_CONFIG
 
 
 class RoundTripTests(TestCase):
