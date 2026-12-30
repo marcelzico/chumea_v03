@@ -1,0 +1,74 @@
+{% extends "parcours/base_parcours.html" %}
+
+{% block title %}{{ titre }}{% endblock %}
+
+{% block parcours_content %}
+<div class="container py-4">
+  <div class="mb-3">
+    <a href="{% url 'patients_clinician:dossier' patient.pk %}" class="btn btn-sm btn-outline-secondary">
+      <i class="bi bi-arrow-left"></i> Retour au dossier
+    </a>
+  </div>
+
+  <h1 class="h3 mb-4">{{ titre }}</h1>
+
+  <div class="alert alert-light border mb-3">
+    <strong>Patient :</strong>
+    {{ patient.nom_complet }}
+    <span class="text-muted">({{ patient.numero_patient }})</span>
+    {% if patient.age is not None %}
+      · {{ patient.age }} an{{ patient.age|pluralize }}
+    {% endif %}
+  </div>
+
+  <form method="post" novalidate>
+    {% csrf_token %}
+    {% if form.non_field_errors %}
+      <div class="alert alert-danger">{{ form.non_field_errors|join:" " }}</div>
+    {% endif %}
+
+    <div class="row g-3">
+      <div class="col-12 col-md-6">
+        <label class="form-label">Date et heure d'admission *</label>
+        {{ form.date_heure_admission }}
+        {% if form.date_heure_admission.errors %}
+          <div class="text-danger small">{{ form.date_heure_admission.errors|join:", " }}</div>
+        {% endif %}
+      </div>
+      <div class="col-12 col-md-6">
+        <label class="form-label">Service *</label>
+        {{ form.service }}
+        {% if form.service.errors %}
+          <div class="text-danger small">{{ form.service.errors|join:", " }}</div>
+        {% endif %}
+        <div class="form-text">Uniquement vos services autorisés.</div>
+      </div>
+      <div class="col-12 col-md-4">
+        <label class="form-label">Unité</label>
+        {{ form.unite }}
+      </div>
+      <div class="col-12 col-md-4">
+        <label class="form-label">Chambre</label>
+        {{ form.chambre }}
+      </div>
+      <div class="col-12 col-md-4">
+        <label class="form-label">Lit</label>
+        {{ form.lit }}
+      </div>
+      <div class="col-12">
+        <label class="form-label">Motif d'admission</label>
+        {{ form.motif_admission }}
+        {% if form.motif_admission.errors %}
+          <div class="text-danger small">{{ form.motif_admission.errors|join:", " }}</div>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="d-flex gap-2 mt-4">
+      <button type="submit" class="btn btn-primary">Enregistrer</button>
+      <a href="{% url 'patients_clinician:dossier' patient.pk %}" class="btn btn-outline-secondary">Annuler</a>
+    </div>
+  </form>
+</div>
+{% endblock %}
+

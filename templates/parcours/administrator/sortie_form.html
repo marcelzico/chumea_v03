@@ -1,0 +1,78 @@
+{% extends "parcours/base_parcours.html" %}
+
+{% block title %}{{ titre }} — Administration{% endblock %}
+
+{% block parcours_content %}
+<div class="container py-4">
+  <div class="mb-3">
+    <a href="{% url 'parcours_admin:sortie_list' %}" class="btn btn-sm btn-outline-secondary">
+      <i class="bi bi-arrow-left"></i> Retour
+    </a>
+  </div>
+  <h1 class="h3 mb-4">{{ titre }}</h1>
+
+  <form method="post" enctype="multipart/form-data" novalidate>
+    {% csrf_token %}
+    {% if form.non_field_errors %}
+      <div class="alert alert-danger">{{ form.non_field_errors|join:" " }}</div>
+    {% endif %}
+
+    <div class="row g-3">
+      <div class="col-12 col-md-6">
+        <label class="form-label">Patient *</label>
+        {{ form.patient }}
+        {% if form.patient.errors %}<div class="text-danger small">{{ form.patient.errors|join:", " }}</div>{% endif %}
+      </div>
+      <div class="col-12 col-md-6">
+        <label class="form-label">Admission</label>
+        {{ form.admission }}
+      </div>
+      <div class="col-12 col-md-6">
+        <label class="form-label">Hospitalisation</label>
+        {{ form.hospitalisation }}
+      </div>
+      <div class="col-12 col-md-6">
+        <label class="form-label">Type de sortie *</label>
+        {{ form.type_sortie }}
+        {% if form.type_sortie.errors %}<div class="text-danger small">{{ form.type_sortie.errors|join:", " }}</div>{% endif %}
+      </div>
+      <div class="col-12 col-md-6">
+        <label class="form-label">Date et heure *</label>
+        {{ form.date_heure }}
+        {% if form.date_heure.errors %}<div class="text-danger small">{{ form.date_heure.errors|join:", " }}</div>{% endif %}
+      </div>
+      <div class="col-12 col-md-6">
+        <label class="form-label">Médecin</label>
+        {{ form.id_medecin }}
+      </div>
+      <div class="col-12">
+        <label class="form-label">Diagnostic</label>
+        {{ form.diagnostic }}
+      </div>
+      <div class="col-12">
+        <label class="form-label">Note</label>
+        {{ form.note }}
+      </div>
+      <div class="col-12 col-md-6">
+        <label class="form-label">Service destinataire</label>
+        {{ form.service_destinataire }}
+      </div>
+      <div class="col-12 col-md-6">
+        <label class="form-label">Service destinataire (saisie libre)</label>
+        {{ form.service_destinataire_saisir }}
+      </div>
+      <div class="col-12">
+        <label class="form-label">Document</label>
+        {{ form.document }}
+      </div>
+    </div>
+
+    <div class="d-flex gap-2 mt-4">
+      <button type="submit" class="btn btn-primary">Enregistrer</button>
+      <a href="{% url 'parcours_admin:sortie_list' %}" class="btn btn-outline-secondary">Annuler</a>
+    </div>
+  </form>
+</div>
+{% endblock %}
+
+

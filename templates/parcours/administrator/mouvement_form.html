@@ -1,0 +1,74 @@
+{% extends "parcours/base_parcours.html" %}
+
+{% block title %}{{ titre }} — Administration{% endblock %}
+
+{% block parcours_content %}
+<div class="container py-4">
+  <div class="mb-3">
+    <a href="{% url 'parcours_admin:mouvement_list' %}" class="btn btn-sm btn-outline-secondary">
+      <i class="bi bi-arrow-left"></i> Retour
+    </a>
+  </div>
+  <h1 class="h3 mb-4">{{ titre }}</h1>
+
+  <form method="post" novalidate>
+    {% csrf_token %}
+    {% if form.non_field_errors %}
+      <div class="alert alert-danger">{{ form.non_field_errors|join:" " }}</div>
+    {% endif %}
+
+    <div class="row g-3">
+      <div class="col-12 col-md-6">
+        <label class="form-label">Admission *</label>
+        {{ form.admission }}
+        {% if form.admission.errors %}<div class="text-danger small">{{ form.admission.errors|join:", " }}</div>{% endif %}
+      </div>
+      <div class="col-12 col-md-6">
+        <label class="form-label">Hospitalisation</label>
+        {{ form.hospitalisation }}
+      </div>
+      <div class="col-12 col-md-6">
+        <label class="form-label">Type de mouvement *</label>
+        {{ form.type_mouvement }}
+        {% if form.type_mouvement.errors %}<div class="text-danger small">{{ form.type_mouvement.errors|join:", " }}</div>{% endif %}
+      </div>
+      <div class="col-12 col-md-6">
+        <label class="form-label">Date et heure *</label>
+        {{ form.date_heure }}
+        {% if form.date_heure.errors %}<div class="text-danger small">{{ form.date_heure.errors|join:", " }}</div>{% endif %}
+      </div>
+    </div>
+
+    <hr class="my-4">
+    <h2 class="h6 text-muted">Ancien emplacement</h2>
+    <div class="row g-3">
+      <div class="col-12 col-md-3"><label class="form-label">Service</label>{{ form.ancien_service }}</div>
+      <div class="col-12 col-md-3"><label class="form-label">Unité</label>{{ form.ancienne_unite }}</div>
+      <div class="col-12 col-md-3"><label class="form-label">Chambre</label>{{ form.ancienne_chambre }}</div>
+      <div class="col-12 col-md-3"><label class="form-label">Lit</label>{{ form.ancien_lit }}</div>
+    </div>
+
+    <hr class="my-4">
+    <h2 class="h6 text-muted">Nouvel emplacement</h2>
+    <div class="row g-3">
+      <div class="col-12 col-md-3"><label class="form-label">Service</label>{{ form.nouveau_service }}</div>
+      <div class="col-12 col-md-3"><label class="form-label">Unité</label>{{ form.nouvelle_unite }}</div>
+      <div class="col-12 col-md-3"><label class="form-label">Chambre</label>{{ form.nouvelle_chambre }}</div>
+      <div class="col-12 col-md-3"><label class="form-label">Lit</label>{{ form.nouveau_lit }}</div>
+    </div>
+
+    <div class="row g-3 mt-2">
+      <div class="col-12">
+        <label class="form-label">Motif</label>
+        {{ form.motif }}
+      </div>
+    </div>
+
+    <div class="d-flex gap-2 mt-4">
+      <button type="submit" class="btn btn-primary">Enregistrer</button>
+      <a href="{% url 'parcours_admin:mouvement_list' %}" class="btn btn-outline-secondary">Annuler</a>
+    </div>
+  </form>
+</div>
+{% endblock %}
+

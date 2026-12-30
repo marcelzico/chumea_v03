@@ -3,63 +3,103 @@
     CHUMEA
     <small>CHU Mère-Enfant Ambohomiandra</small>
   </div>
+
   <nav class="nav flex-column">
+
+    {# ========== PRINCIPAL ========== #}
     <div class="nav-section">Principal</div>
 
     {% if request.user.is_administrator %}
-      <li class="nav-item">
-        <a class="nav-link" href="{% url 'dashboard:administrator' %}">
-          Dashboard admin
-        </a>
-      </li>
+      <a class="nav-link {% if '/dashboard/admin' in request.path %}active{% endif %}"
+         href="{% url 'dashboard:administrator' %}">
+        <i class="bi bi-speedometer2"></i> Tableau de bord
+      </a>
     {% endif %}
+
     {% if request.user.is_clinician %}
-      <li class="nav-item">
-        <a class="nav-link" href="{% url 'dashboard:clinician' %}">
-          Dashboard clinicien
-        </a>
-      </li>
+      <a class="nav-link {% if '/dashboard/clinician' in request.path %}active{% endif %}"
+         href="{% url 'dashboard:clinician' %}">
+        <i class="bi bi-speedometer2"></i> Tableau de bord
+      </a>
     {% endif %}
+
+    {# ========== PATIENTS ========== #}
+    <div class="nav-section">Patients</div>
 
     {% if request.user.is_administrator %}
-      <a class="nav-link" href="{% url 'patients_admin:list' %}">
-        <i class="bi bi-people"></i> 
-        Patients admin
+      <a class="nav-link {% if '/administration/patients' in request.path %}active{% endif %}"
+         href="{% url 'patients_admin:list' %}">
+        <i class="bi bi-people"></i> Patients
       </a>
     {% endif %}
+
     {% if request.user.is_clinician %}
-      <a class="nav-link" href="{% url 'patients_clinician:search' %}">
-        <i class="bi bi-people"></i> 
-        Patients clinicien
+      <a class="nav-link {% if '/clinician/patients' in request.path %}active{% endif %}"
+         href="{% url 'patients_clinician:search' %}">
+        <i class="bi bi-search"></i> Recherche patient
       </a>
     {% endif %}
 
-    
-    <div class="nav-section">Référentiels</div>
-    <a class="nav-link {% if '/geographie' in request.path %}active{% endif %}" href="{% url 'geographie_web:accueil' %}">
-      <i class="bi bi-geo-alt"></i> Géographie
-    </a>
-    <a class="nav-link {% if '/etablissements' in request.path %}active{% endif %}" href="{% url 'etablissements_web:accueil' %}">
-      <i class="bi bi-collection"></i> Etablissements
-    </a>
-    <a class="nav-link {% if '/etablissements' in request.path %}active{% endif %}" href="{% url 'etablissements_admin:hopital_list' %}">
-      <i class="bi bi-collection"></i> Etablissements admin
-    </a>
-    <a class="nav-link {% if '/administration/audit' in request.path %}active{% endif %}" href="{% url 'audit_admin:log_list' %}">
-      <i class="bi bi-collection"></i> Audit
-    </a>
+    {# ========== PARCOURS ========== #}
+    {% if request.user.is_administrator %}
+      <div class="nav-section">Parcours</div>
 
-    <div class="nav-section">Administration</div>
-    <a class="nav-link" href="/utilisateurs/profils/"><i class="bi bi-person-badge"></i> Profils</a>
-    <a class="nav-link" href="/utilisateurs/utilisateurs/"><i class="bi bi-person"></i> Utilisateurs</a>
-    <a class="nav-link" href="/permissions/droits/"><i class="bi bi-shield-lock"></i> Droits d'accès</a>
-    <a class="nav-link" href="/admin/" target="_blank"><i class="bi bi-gear"></i> Admin Django</a>
-    <a class="nav-link" href="/api/docs/" target="_blank"><i class="bi bi-code-square"></i> API Swagger</a>
+      <a class="nav-link {% if '/administration/parcours/atu' in request.path %}active{% endif %}"
+         href="{% url 'parcours_admin:atu_list' %}">
+        <i class="bi bi-lightning"></i> Épisodes ATU
+      </a>
+      <a class="nav-link {% if '/administration/parcours/admission' in request.path %}active{% endif %}"
+         href="{% url 'parcours_admin:admission_list' %}">
+        <i class="bi bi-door-open"></i> Admissions
+      </a>
+      <a class="nav-link {% if '/administration/parcours/hospitalisation' in request.path %}active{% endif %}"
+         href="{% url 'parcours_admin:hospitalisation_list' %}">
+        <i class="bi bi-hospital"></i> Hospitalisations
+      </a>
+      <a class="nav-link {% if '/administration/parcours/mouvement' in request.path %}active{% endif %}"
+         href="{% url 'parcours_admin:mouvement_list' %}">
+        <i class="bi bi-arrow-left-right"></i> Mouvements
+      </a>
+      <a class="nav-link {% if '/administration/parcours/sortie' in request.path %}active{% endif %}"
+         href="{% url 'parcours_admin:sortie_list' %}">
+        <i class="bi bi-box-arrow-right"></i> Sorties
+      </a>
+      <a class="nav-link {% if '/administration/parcours/deces' in request.path %}active{% endif %}"
+         href="{% url 'parcours_admin:deces_list' %}">
+        <i class="bi bi-heart-pulse"></i> Décès
+      </a>
+    {% endif %}
+
+    {# ========== RÉFÉRENTIELS ========== #}
+    {% if request.user.is_administrator %}
+      <div class="nav-section">Référentiels</div>
+
+      <a class="nav-link {% if '/geographie' in request.path %}active{% endif %}"
+         href="{% url 'geographie_web:accueil' %}">
+        <i class="bi bi-geo-alt"></i> Géographie
+      </a>
+      <a class="nav-link {% if '/administration/etablissements' in request.path or '/etablissements' in request.path %}active{% endif %}"
+         href="{% url 'etablissements_admin:hopital_list' %}">
+        <i class="bi bi-building"></i> Établissements
+      </a>
+    {% endif %}
+
+    {# ========== ADMINISTRATION ========== #}
+    {% if request.user.is_administrator %}
+      <div class="nav-section">Administration</div>
+
+      <a class="nav-link {% if '/administration/utilisateurs' in request.path %}active{% endif %}"
+         href="/administration/utilisateurs/">
+        <i class="bi bi-person"></i> Utilisateurs
+      </a>
+      <a class="nav-link {% if '/administration/audit' in request.path %}active{% endif %}"
+         href="{% url 'audit_admin:log_list' %}">
+        <i class="bi bi-journal-text"></i> Audit
+      </a>
+      <a class="nav-link" href="/admin/" target="_blank" rel="noopener">
+        <i class="bi bi-gear"></i> Admin Django
+      </a>
+    {% endif %}
 
   </nav>
-
 </aside>
-
-
-
-

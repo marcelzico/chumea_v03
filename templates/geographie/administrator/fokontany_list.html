@@ -1,0 +1,111 @@
+{% extends "geographie/base_geographie.html" %}
+
+{% block title %}Fokontany — Administration{% endblock %}
+
+{% block geographie_content %}
+<div class="container-fluid py-4">
+
+  <nav class="mb-3">
+    <ul class="nav nav-pills">
+      <li class="nav-item"><a class="nav-link" href="{% url 'geographie_admin:province_list' %}">Provinces</a></li>
+      <li class="nav-item"><a class="nav-link" href="{% url 'geographie_admin:region_list' %}">Régions</a></li>
+      <li class="nav-item"><a class="nav-link" href="{% url 'geographie_admin:district_list' %}">Districts</a></li>
+      <li class="nav-item"><a class="nav-link" href="{% url 'geographie_admin:commune_list' %}">Communes</a></li>
+      <li class="nav-item"><a class="nav-link active" href="{% url 'geographie_admin:fokontany_list' %}">Fokontany</a></li>
+    </ul>
+  </nav>
+
+  <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+    <h1 class="h3 mb-0">Fokontany</h1>
+    <a href="{% url 'geographie_admin:fokontany_create' %}" class="btn btn-primary">
+      <i class="bi bi-plus-lg"></i> Nouveau fokontany
+    </a>
+  </div>
+
+  <form method="get" class="mb-3">
+    <div class="row g-2">
+      <div class="col-md-3">
+        <input type="text" name="q" value="{{ filtres.q }}" class="form-control"
+               placeholder="Nom ou code…">
+      </div>
+      <div class="col-md-2">
+        <select name="province" class="form-select">
+          <option value="">Toutes les provinces</option>
+          {% for p in provinces_choices %}
+            <option value="{{ p.pk }}" {% if filtres.province == p.pk|stringformat:"s" %}selected{% endif %}>
+              {{ p.nom }}
+            </option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-2">
+        <select name="region" class="form-select">
+          <option value="">Toutes les régions</option>
+          {% for r in regions_choices %}
+            <option value="{{ r.pk }}" {% if filtres.region == r.pk|stringformat:"s" %}selected{% endif %}>
+              {{ r.nom }}
+            </option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-2">
+        <select name="district" class="form-select">
+          <option value="">Tous les districts</option>
+          {% for d in districts_choices %}
+            <option value="{{ d.pk }}" {% if filtres.district == d.pk|stringformat:"s" %}selected{% endif %}>
+              {{ d.nom }}
+            </option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-3 d-flex gap-2">
+        <select name="commune" class="form-select">
+          <option value="">Toutes les communes</option>
+          {% for c in communes_choices %}
+            <option value="{{ c.pk }}" {% if filtres.commune == c.pk|stringformat:"s" %}selected{% endif %}>
+              {{ c.nom }}
+            </option>
+          {% endfor %}
+        </select>
+        <button class="btn btn-outline-secondary" type="submit">Rechercher</button>
+        {% if filtres.q or filtres.province or filtres.region or filtres.district or filtres.commune %}
+          <a href="{% url 'geographie_admin:fokontany_list' %}" class="btn btn-outline-secondary">Effacer</a>
+        {% endif %}
+      </div>
+    </div>
+  </form>
+
+  <div class="card">
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0">
+        <thead class="table-light">
+          <tr>
+            <th>Nom</th>
+            <th>Code</th>
+            <th>Commune</th>
+            <th class="text-end">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for f in fokontany %}
+            <tr>
+              <td><strong>{{ f.nom }}</strong></td>
+              <td><code>{{ f.code|default:"—" }}</code></td>
+              <td>{{ f.commune.nom }}</td>
+              <td class="text-end">
+                <a href="{% url 'geographie_admin:fokontany_update' f.pk %}" class="btn btn-sm btn-outline-secondary">Modifier</a>
+                <a href="{% url 'geographie_admin:fokontany_delete' f.pk %}" class="btn btn-sm btn-outline-danger">Supprimer</a>
+              </td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="4" class="text-center text-muted py-4">Aucun fokontany.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  {% include "geographie/_partials/_pagination.html" %}
+</div>
+{% endblock %}
+
