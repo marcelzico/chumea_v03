@@ -40,17 +40,17 @@ urlpatterns = [
     # Sous-éléments ObservationTemplate
     path('templates/<uuid:template_pk>/appareils/ajouter/',
          ObservationAppareilAddView.as_view(), name='obs_appareil_add'),
-    path('appareils/<uuid:pk>/supprimer/',
+    path('templates/appareils/<uuid:pk>/supprimer/',
          ObservationAppareilDeleteView.as_view(), name='obs_appareil_delete'),
-    path('appareils/<uuid:appareil_pk>/temps/ajouter/',
+    path('templates/appareils/<uuid:appareil_pk>/temps/ajouter/',
          ObservationTempsAddView.as_view(), name='obs_temps_add'),
-    path('temps/<uuid:pk>/supprimer/',
+    path('templates/temps/<uuid:pk>/supprimer/',
          ObservationTempsDeleteView.as_view(), name='obs_temps_delete'),
-    path('temps/<uuid:temps_pk>/signes-cocher/ajouter/',
+    path('templates/temps/<uuid:temps_pk>/signes-cocher/ajouter/',
          ObservationSigneCocherAddView.as_view(), name='obs_signe_cocher_add'),
-    path('temps/<uuid:temps_pk>/signes-completer/ajouter/',
+    path('templates/temps/<uuid:temps_pk>/signes-completer/ajouter/',
          ObservationSigneCompleterAddView.as_view(), name='obs_signe_completer_add'),
-    path('signes/<str:kind>/<uuid:pk>/supprimer/',
+    path('templates/signes/<str:kind>/<uuid:pk>/supprimer/',
          ObservationSigneDeleteView.as_view(), name='obs_signe_delete'),
 
     # ---- Gabarits ----
@@ -63,17 +63,17 @@ urlpatterns = [
     # Sous-éléments Gabarit
     path('gabarits/<uuid:gabarit_pk>/appareils/ajouter/',
          GabaritAppareilAddView.as_view(), name='gab_appareil_add'),
-    path('gab-appareils/<uuid:pk>/supprimer/',
+    path('gabarits/appareils/<uuid:pk>/supprimer/',
          GabaritAppareilDeleteView.as_view(), name='gab_appareil_delete'),
-    path('gab-appareils/<uuid:appareil_pk>/temps/ajouter/',
+    path('gabarits/appareils/<uuid:appareil_pk>/temps/ajouter/',
          GabaritTempsAddView.as_view(), name='gab_temps_add'),
-    path('gab-temps/<uuid:pk>/supprimer/',
+    path('gabarits/temps/<uuid:pk>/supprimer/',
          GabaritTempsDeleteView.as_view(), name='gab_temps_delete'),
-    path('gab-temps/<uuid:temps_pk>/signes-cocher/ajouter/',
+    path('gabarits/temps/<uuid:temps_pk>/signes-cocher/ajouter/',
          GabaritSigneCocherAddView.as_view(), name='gab_signe_cocher_add'),
-    path('gab-temps/<uuid:temps_pk>/signes-completer/ajouter/',
+    path('gabarits/temps/<uuid:temps_pk>/signes-completer/ajouter/',
          GabaritSigneCompleterAddView.as_view(), name='gab_signe_completer_add'),
-    path('gab-signes/<str:kind>/<uuid:pk>/supprimer/',
+    path('gabarits/signes/<str:kind>/<uuid:pk>/supprimer/',
          GabaritSigneDeleteView.as_view(), name='gab_signe_delete'),
 
     # ---- Instances ----
@@ -90,6 +90,6 @@ from observations.views.bulk import (
 urlpatterns += [
     path('bulk/import/', ImportTemplateView.as_view(), name='import_template'),
     path('bulk/create-json/', CreateTemplateFromJSONView.as_view(), name='create_template_json'),
-    path('gabarits/<uuid:pk>/export.json',
+    path('bulk/gabarits/<uuid:pk>/export.json',
          ExportGabaritJSONView.as_view(), name='gabarit_export_json'),
 ]

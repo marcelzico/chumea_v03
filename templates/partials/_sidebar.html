@@ -42,31 +42,28 @@
 
     {# ========== PARCOURS ========== #}
     {% if request.user.is_administrator %}
-      <div class="nav-section">Parcours</div>
-
       <a class="nav-link {% if '/administration/parcours/atu' in request.path %}active{% endif %}"
-         href="{% url 'parcours_admin:atu_list' %}">
-        <i class="bi bi-lightning"></i> Épisodes ATU
+        href="{% url 'parcours_admin:atu_list' %}">
+        <i class="bi bi-lightning"></i> Parcours
       </a>
-      <a class="nav-link {% if '/administration/parcours/admission' in request.path %}active{% endif %}"
-         href="{% url 'parcours_admin:admission_list' %}">
-        <i class="bi bi-door-open"></i> Admissions
+
+      <div class="nav-section">Observations</div>
+
+      <a class="nav-link {% if '/administration/observations/templates/' in request.path %}active{% endif %}"
+        href="{% url 'observations_admin:template_list' %}">
+        <i class="bi bi-door-open"></i> Templates
       </a>
-      <a class="nav-link {% if '/administration/parcours/hospitalisation' in request.path %}active{% endif %}"
-         href="{% url 'parcours_admin:hospitalisation_list' %}">
-        <i class="bi bi-hospital"></i> Hospitalisations
+      <a class="nav-link {% if '/administration/observations/gabarits/' in request.path %}active{% endif %}"
+        href="{% url 'observations_admin:gabarit_list' %}">
+        <i class="bi bi-door-open"></i> Gabarits
       </a>
-      <a class="nav-link {% if '/administration/parcours/mouvement' in request.path %}active{% endif %}"
-         href="{% url 'parcours_admin:mouvement_list' %}">
-        <i class="bi bi-arrow-left-right"></i> Mouvements
+      <a class="nav-link {% if '/administration/observations/instances/' in request.path %}active{% endif %}"
+        href="{% url 'observations_admin:instance_list' %}">
+        <i class="bi bi-door-open"></i> Instances
       </a>
-      <a class="nav-link {% if '/administration/parcours/sortie' in request.path %}active{% endif %}"
-         href="{% url 'parcours_admin:sortie_list' %}">
-        <i class="bi bi-box-arrow-right"></i> Sorties
-      </a>
-      <a class="nav-link {% if '/administration/parcours/deces' in request.path %}active{% endif %}"
-         href="{% url 'parcours_admin:deces_list' %}">
-        <i class="bi bi-heart-pulse"></i> Décès
+      <a class="nav-link {% if '/administration/observations/bulk/' in request.path %}active{% endif %}"
+        href="{% url 'observations_admin:import_template' %}">
+        <i class="bi bi-door-open"></i> Bulk action
       </a>
     {% endif %}
 

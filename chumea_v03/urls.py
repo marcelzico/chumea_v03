@@ -38,13 +38,15 @@ urlpatterns = [
     path('administration/parcours/', include('parcours.urls.administrator')),
     path('clinician/parcours/', include('parcours.urls.clinician')),
     
-        path('administration/consultations/', include('consultations.urls.administrator')),
+    path('administration/consultations/', include('consultations.urls.administrator')),
     path('clinician/consultations/', include('consultations.urls.clinician')),
     
     path('administration/observations/', include('observations.urls.administrator')),
     path('clinician/observations/', include('observations.urls.clinician')),
 
-    
+    path('administration/evolutions/', include('evolutions.urls.administrator')),
+    path('clinician/evolutions/', include('evolutions.urls.clinician')),
+
     
     # =========================================================================
     # AUTRES APPLICATIONS

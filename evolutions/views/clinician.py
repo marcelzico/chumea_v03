@@ -2,14 +2,15 @@
 """
 Vues clinicien pour les évolutions.
 """
-
+from permissions.services import get_user_services
+from evolutions.permissions import user_can_creer_template_evolution
 from django.contrib import messages
 from django.core.exceptions import PermissionDenied
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.views import View
-from django.views.generic import CreateView, DetailView
-
+from django.views.generic import CreateView, DetailView, ListView
+from django.db.models import Q
 from permissions.mixins import ClinicianRequiredMixin, ClinicianPatientContextMixin
 from patients.models import Patient
 from patients.permissions import patient_acces_clinique_complet
@@ -194,14 +195,30 @@ class EvolutionInstanceClinicianRejeterView(ClinicianRequiredMixin, View):
 
 
 class EvolutionTemplateCreateFromGabaritView(ClinicianRequiredMixin, View):
-    """Crée un EvolutionTemplate pour une hospitalisation depuis un gabarit."""
-    template_name = 'evolutions/clinician/template_create_from_gabarit.html'
+    """GET : affiche le formulaire de sélection du gabarit.
+    POST : crée le template + redirige vers la création d'instance."""
+    template_name = 'evolutions/clinician/template_create.html'
+
+    def get(self, request, hospitalisation_pk):
+        from parcours.models import Hospitalisation
+        from observations.models import GabaritTemplate
+        hospitalisation = get_object_or_404(Hospitalisation, pk=hospitalisation_pk)
+        if not user_can_creer_template_evolution(request.user, hospitalisation):
+            raise PermissionDenied
+        gabarits = GabaritTemplate.objects.filter(
+            is_deleted=False, est_actif=True,
+        ).order_by('categorie', 'nom')
+        return render(request, self.template_name, {
+            'hospitalisation': hospitalisation,
+            'patient': hospitalisation.admission.patient,
+            'gabarits': gabarits,
+        })
 
     def post(self, request, hospitalisation_pk):
         from parcours.models import Hospitalisation
         from observations.models import GabaritTemplate
         hospitalisation = get_object_or_404(Hospitalisation, pk=hospitalisation_pk)
-        if not patient_acces_clinique_complet(request.user, hospitalisation.admission.patient):
+        if not user_can_creer_template_evolution(request.user, hospitalisation):
             raise PermissionDenied
         gabarit_pk = request.POST.get('gabarit')
         gabarit = None
@@ -210,13 +227,42 @@ class EvolutionTemplateCreateFromGabaritView(ClinicianRequiredMixin, View):
         template = creer_template_evolution_depuis_gabarit(
             hospitalisation=hospitalisation, gabarit=gabarit,
         )
-        messages.success(
-            request,
-            f"Template d'évolution « {template.nom} » créé.",
-        )
-        return redirect('evolutions_clinician:instance_create',
+        messages.success(request, f"Template d'évolution « {template.nom} » créé.")
+        return redirect('evolutions_clinician:instance_create_hosp',
                         hospitalisation_pk=hospitalisation.pk)
-        
+
+class EvolutionInstanceClinicianListView(ClinicianRequiredMixin, ListView):
+    """Liste des évolutions accessibles à l'utilisateur (via services)."""
+    model = EvolutionInstance
+    template_name = 'evolutions/clinician/instance_list.html'
+    context_object_name = 'instances'
+    paginate_by = 25
+
+    def get_queryset(self):
+        services = get_user_services(self.request.user)
+        return EvolutionInstance.objects.filter(
+            is_deleted=False,
+        ).filter(
+            Q(hospitalisation__admission__service__in=services)
+            | Q(visite__service__in=services)
+        ).select_related(
+            'patient', 'template', 'hospitalisation',
+        ).distinct().order_by('-date_heure')
 
 
+class EvolutionTemplateClinicianListView(ClinicianRequiredMixin, ListView):
+    """Liste des templates d'évolution des patients accessibles."""
+    model = EvolutionTemplate
+    template_name = 'evolutions/clinician/template_list.html'
+    context_object_name = 'templates'
+    paginate_by = 25
+
+    def get_queryset(self):
+        services = get_user_services(self.request.user)
+        return EvolutionTemplate.objects.filter(
+            is_deleted=False,
+        ).filter(
+            Q(hospitalisation__admission__service__in=services)
+            | Q(patient__admissions__service__in=services)
+        ).select_related('patient', 'hospitalisation').distinct().order_by('-updated_at')
 
