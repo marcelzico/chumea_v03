@@ -26,7 +26,12 @@ class Visite(BaseModel):
         null=True, blank=True, related_name='+', verbose_name='Médecin',
     )
     service = models.ForeignKey(Service, on_delete=models.CASCADE)
-    temporalite = models.CharField(("Temparalité de la visite"), max_length=50, choices=constants.TEMPORALITE_VISITE_CHOICES)
+    temporalite = models.CharField(
+        max_length=50,
+        choices=constants.TEMPORALITE_VISITE_CHOICES,
+        default='non_rendez_vous',   # ← NOUVEAU : valeur par défaut
+        verbose_name='Temporalité de la visite',
+    )
     type_visite = models.CharField(
         max_length=32, choices=constants.TYPE_VISITE_CHOICES,
         default='consultation_externe', verbose_name='Type de visite',
@@ -52,15 +57,82 @@ class Visite(BaseModel):
         help_text="Enregistrement audio de la consultation (optionnel).",
     )
 
+    statut_validation = models.CharField(
+        max_length=16,
+        choices=[
+            ('brouillon', 'Brouillon'),
+            ('en_attente', 'En attente de validation'),
+            ('valide', 'Validée'),
+            ('rejetee', 'Rejetée'),
+        ],
+        default='brouillon',
+        verbose_name='Statut de validation',
+    )
+    valide_par = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL,
+        null=True, blank=True, related_name='visites_validees',
+        verbose_name='Validée par',
+    )
+    date_validation = models.DateTimeField(
+        null=True, blank=True, verbose_name='Date de validation',
+    )
+    motif_rejet = models.TextField(blank=True, verbose_name='Motif de rejet')
+
+    # ---- Métadonnées ----
+    cree_par = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL,
+        null=True, blank=True, related_name='visites_creees',
+        verbose_name='Créée par',
+    )
+
     class Meta(BaseModel.Meta):
-        verbose_name = 'Visite'
-        verbose_name_plural = 'Visites'
-        ordering = ['-date', '-heure_debut']
+        # ... Meta existant + index supplémentaires ...
         indexes = [
             models.Index(fields=['patient', '-date']),
             models.Index(fields=['statut']),
             models.Index(fields=['type_visite']),
+            models.Index(fields=['statut_validation']),   # NOUVEAU
+            models.Index(fields=['service', '-date']),    # NOUVEAU
         ]
+
+    # ---- Méthodes de workflow ----
+    def valider(self, utilisateur):
+        self.statut_validation = 'valide'
+        self.valide_par = utilisateur
+        self.date_validation = timezone.now()
+        self.motif_rejet = ''
+        self.save(update_fields=[
+            'statut_validation', 'valide_par',
+            'date_validation', 'motif_rejet', 'updated_at',
+        ])
+
+    def rejeter(self, utilisateur, motif):
+        self.statut_validation = 'rejetee'
+        self.valide_par = utilisateur
+        self.date_validation = timezone.now()
+        self.motif_rejet = motif or ''
+        self.save(update_fields=[
+            'statut_validation', 'valide_par',
+            'date_validation', 'motif_rejet', 'updated_at',
+        ])
+
+    # ---- Propriétés utiles ----
+    @property
+    def est_validee(self):
+        return self.statut_validation == 'valide'
+
+    @property
+    def duree_minutes(self):
+        """Durée en minutes entre heure_debut et heure_fin."""
+        if self.heure_debut and self.heure_fin:
+            debut = (
+                self.heure_debut.hour * 60 + self.heure_debut.minute
+            )
+            fin = (
+                self.heure_fin.hour * 60 + self.heure_fin.minute
+            )
+            return max(fin - debut, 0)
+        return None
 
     def __str__(self):
         return f"Visite {self.date:%Y-%m-%d} — {self.patient.numero_patient}"

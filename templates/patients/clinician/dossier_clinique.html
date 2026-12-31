@@ -43,9 +43,15 @@
       <hr class="my-1">
       <div class="text-muted small px-3 py-1 text-uppercase">Modules cliniques</div>
       {# Ces entrées seront activées au fur et à mesure des apps futures #}
-      <a class="nav-link" href="#"><i class="bi bi-hospital"></i> Admissions <span class="badge bg-light text-dark ms-2">bientôt</span></a>
-      <a class="nav-link disabled" href="#"><i class="bi bi-clipboard-pulse"></i> Consultations</a>
-      <a class="nav-link disabled" href="#"><i class="bi bi-journal-medical"></i> Observations</a>
+      
+      <a class="nav-link" href="#admission" data-module="admission"><i class="bi bi-hospital"></i> Admissions <span class="badge bg-light text-dark ms-2">bientôt</span></a>
+      
+      <a class="nav-link" data-module="consultation" href="#consultation">
+        <i class="bi bi-clipboard-pulse"></i> Consultations
+      </a>
+      <a class="nav-link" data-module="observation" href="#observation">
+        <i class="bi bi-journal-medical"></i> Observations
+      </a>
       <a class="nav-link disabled" href="#"><i class="bi bi-capsule"></i> Traitements</a>
       <a class="nav-link disabled" href="#"><i class="bi bi-thermometer"></i> Constantes</a>
       <a class="nav-link disabled" href="#"><i class="bi bi-eyedropper"></i> Laboratoire</a>
@@ -189,12 +195,19 @@
     <section id="admission" class="dossier-section">
       {% include "patients/clinician/_modules/_module_admission.html" %}
     </section>
-    <section id="consultation" class="dossier-section d-none">
+    
+    <section id="consultation" class="dossier-section">
       {% include "patients/clinician/_modules/_module_consultation.html" %}
     </section>
-    <section id="observation" class="dossier-section d-none">
+    
+    <section id="observation" class="dossier-section">
       {% include "patients/clinician/_modules/_module_observation.html" %}
     </section>
+    
+    <section id="evolution" class="dossier-section">
+      {% include "patients/clinician/_modules/_module_evolution.html" %}
+    </section>
+    
     <section id="traitement" class="dossier-section d-none">
       {% include "patients/clinician/_modules/_module_traitement.html" %}
     </section>

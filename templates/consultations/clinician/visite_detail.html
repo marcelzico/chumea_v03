@@ -1,0 +1,110 @@
+{% extends "consultations/base_consultation.html" %}
+
+{% block title %}Visite — {{ visite.patient.nom_complet }}{% endblock %}
+
+{% block consultation_content %}
+<div class="container py-4">
+
+  <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+    <a href="{% url 'patients_clinician:dossier' visite.patient.pk %}"
+       class="btn btn-sm btn-outline-secondary">
+      <i class="bi bi-arrow-left"></i> Dossier patient
+    </a>
+    <div class="d-flex gap-2 flex-wrap">
+      {% if peut_valider and visite.statut_validation == 'en_attente' %}
+        <form method="post" action="{% url 'consultations_clinician:visite_valider' visite.pk %}"
+              class="d-inline">
+          {% csrf_token %}
+          <button type="submit" class="btn btn-sm btn-success">Valider</button>
+        </form>
+        <button type="button" class="btn btn-sm btn-outline-danger"
+                data-bs-toggle="modal" data-bs-target="#rejetModal">Rejeter</button>
+      {% endif %}
+      {% if peut_modifier %}
+        <a href="{% url 'consultations_clinician:visite_update' visite.pk %}"
+           class="btn btn-sm btn-outline-primary">Modifier</a>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="card mb-4">
+    <div class="card-body">
+      <h1 class="h4 mb-1">Visite du {{ visite.date|date:"d/m/Y" }}</h1>
+      <div class="text-muted mb-3">
+        {{ visite.patient.nom_complet }}
+        <span class="badge bg-secondary ms-2">{{ visite.patient.numero_patient }}</span>
+      </div>
+      {% include "consultations/_partials/_statut_badge.html" with statut=visite.statut_validation %}
+      {% if visite.motif_rejet %}
+        <div class="alert alert-danger mt-3 mb-0">
+          <strong>Motif de rejet :</strong> {{ visite.motif_rejet }}
+        </div>
+      {% endif %}
+      <hr>
+      <dl class="row mb-0 small">
+        <dt class="col-4 col-md-2">Service</dt>
+        <dd class="col-8 col-md-4">{{ visite.service.nom|default:"—" }}</dd>
+        <dt class="col-4 col-md-2">Médecin</dt>
+        <dd class="col-8 col-md-4">{{ visite.id_medecin.nom_complet|default:"—" }}</dd>
+        <dt class="col-4 col-md-2">Type</dt>
+        <dd class="col-8 col-md-4">{{ visite.get_type_visite_display }}</dd>
+        <dt class="col-4 col-md-2">Temporalité</dt>
+        <dd class="col-8 col-md-4">{{ visite.get_temporalite_display }}</dd>
+        <dt class="col-4 col-md-2">Statut</dt>
+        <dd class="col-8 col-md-4">{{ visite.get_statut_display }}</dd>
+        <dt class="col-4 col-md-2">Décision</dt>
+        <dd class="col-8 col-md-4">{{ visite.get_decision_display|default:"—" }}</dd>
+        <dt class="col-4 col-md-2">Motif</dt>
+        <dd class="col-8 col-md-10">{{ visite.motif|default:"—"|linebreaksbr }}</dd>
+        <dt class="col-4 col-md-2">Déroulement</dt>
+        <dd class="col-8 col-md-10">{{ visite.deroulement|default:"—"|linebreaksbr }}</dd>
+        <dt class="col-4 col-md-2">Conclusion</dt>
+        <dd class="col-8 col-md-10">{{ visite.conclusion|default:"—"|linebreaksbr }}</dd>
+      </dl>
+    </div>
+  </div>
+
+  {% if admissions_liees %}
+    <div class="card mb-4">
+      <div class="card-header">Admissions liées</div>
+      <ul class="list-group list-group-flush">
+        {% for a in admissions_liees %}
+          <li class="list-group-item">
+            <a href="{% url 'parcours_clinician:admission_detail' a.pk %}">
+              {{ a.numero_admission }}
+            </a>
+            — {{ a.date_heure_admission|date:"d/m/Y H:i" }}
+          </li>
+        {% endfor %}
+      </ul>
+    </div>
+  {% endif %}
+
+  {# Modal de rejet #}
+  {% if peut_valider and visite.statut_validation == 'en_attente' %}
+    <div class="modal fade" id="rejetModal" tabindex="-1" aria-hidden="true">
+      <div class="modal-dialog">
+        <form method="post" action="{% url 'consultations_clinician:visite_rejeter' visite.pk %}">
+          {% csrf_token %}
+          <div class="modal-content">
+            <div class="modal-header">
+              <h5 class="modal-title">Rejeter la visite</h5>
+              <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
+            </div>
+            <div class="modal-body">
+              <label class="form-label">Motif de rejet *</label>
+              <textarea name="motif" class="form-control" rows="3" required></textarea>
+            </div>
+            <div class="modal-footer">
+              <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Annuler</button>
+              <button type="submit" class="btn btn-danger">Rejeter</button>
+            </div>
+          </div>
+        </form>
+      </div>
+    </div>
+  {% endif %}
+
+</div>
+{% endblock %}
+

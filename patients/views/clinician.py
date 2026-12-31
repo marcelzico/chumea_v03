@@ -73,26 +73,31 @@ class DossierCliniquePatientView(ClinicianRequiredMixin, DetailView):
             raise PermissionDenied
         return patient
 
-    def get_context_data(self, **kwargs):
-        ctx = super().get_context_data(**kwargs)
-        patient = self.object
-        ctx['acces_complet'] = patient_acces_clinique_complet(self.request.user, patient)
-        ctx['peut_modifier'] = patient_peut_etre_modifie(self.request.user, patient)
+def get_context_data(self, **kwargs):
+    ctx = super().get_context_data(**kwargs)
+    patient = self.object
+    ctx['acces_complet'] = patient_acces_clinique_complet(self.request.user, patient)
+    ctx['peut_modifier'] = patient_peut_etre_modifie(self.request.user, patient)
 
-        if ctx['acces_complet']:
-            ctx['contacts'] = patient.contacts.filter(is_deleted=False)
-            ctx['documents'] = patient.documents.filter(is_deleted=False)
-            ctx['medecins_referents'] = patient.medecins_referents.filter(
-                actif=True, is_deleted=False,
-            )
+    if ctx['acces_complet']:
+        ctx['contacts'] = patient.contacts.filter(is_deleted=False)
+        ctx['documents'] = patient.documents.filter(is_deleted=False)
+        ctx['medecins_referents'] = patient.medecins_referents.filter(
+            actif=True, is_deleted=False,
+        )
+        # Admissions du patient
+        from parcours.models import Admission
+        ctx['admissions_patient'] = Admission.objects.filter(
+            patient=patient, is_deleted=False,
+        ).select_related('service', 'unite', 'lit').order_by('-date_heure_admission')[:10]
 
-            # ---- NOUVEAU : admissions du patient ----
-            from parcours.models import Admission
-            ctx['admissions_patient'] = Admission.objects.filter(
-                patient=patient, is_deleted=False,
-            ).select_related('service', 'unite', 'lit').order_by('-date_heure_admission')[:10]
+        # ---- NOUVEAU : visites du patient ----
+        from consultations.models import Visite
+        ctx['visites_patient'] = Visite.objects.filter(
+            patient=patient, is_deleted=False,
+        ).select_related('service', 'id_medecin').order_by('-date', '-heure_debut')[:10]
 
-
+    
         ctx['identite'] = {
             'numero_patient': patient.numero_patient,
             'nom_complet': patient.nom_complet,
@@ -102,6 +107,25 @@ class DossierCliniquePatientView(ClinicianRequiredMixin, DetailView):
             'telephone': patient.telephone,
             'adresse': patient.fokontany_affiche,
         }
+        
+        from observations.models import ObservationInstance
+        ctx['observations_patient'] = ObservationInstance.objects.filter(
+            patient=patient, is_deleted=False,
+        ).select_related('template__service').order_by('-date_heure')[:10]
+        
+        # Évolutions du patient
+        from evolutions.models import EvolutionInstance
+        ctx['evolutions_patient'] = EvolutionInstance.objects.filter(
+            patient=patient, is_deleted=False,
+        ).select_related('template').order_by('-date_heure')[:10]
+
+        # Hospitalisation active (pour le bouton « Créer template »)
+        ctx['hospitalisation_active'] = None
+        for a in ctx.get('admissions_patient', []):
+            h = a.hospitalisation_active
+            if h:
+                ctx['hospitalisation_active'] = h
+                break
         
         return ctx
 

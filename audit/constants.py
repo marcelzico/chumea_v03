@@ -155,5 +155,56 @@ CATEGORIE_PARCOURS = 'parcours'
 # (CATEGORIE_PARCOURS, 'Parcours'),
 
 
+# ---- Consultations (Visite) ----
+ACTION_VISITE_CREE = 'visite.cree'
+ACTION_VISITE_MODIFIE = 'visite.modifie'
+ACTION_VISITE_CLOTURE = 'visite.cloture'
+ACTION_VISITE_ANNULE = 'visite.annule'
+ACTION_VISITE_VALIDE = 'visite.valide'
+ACTION_VISITE_REJETE = 'visite.rejete'
+ACTION_VISITE_SUPPRIME = 'visite.supprime'
+
+CATEGORIE_CONSULTATION = 'consultation'
+
+# Ajoutez à CATEGORIE_CHOICES :
+# (CATEGORIE_CONSULTATION, 'Consultations'),
+
+
+
+# audit/constants.py — ajout à la fin
+
+# ---- Observations / Évolutions / Gabarits ----
+ACTION_OBSERVATION_CREE = 'observation.cree'
+ACTION_OBSERVATION_MODIFIE = 'observation.modifie'
+ACTION_OBSERVATION_VALIDE = 'observation.valide'
+ACTION_OBSERVATION_REJETE = 'observation.rejete'
+ACTION_OBSERVATION_SUPPRIME = 'observation.supprime'
+
+ACTION_EVOLUTION_CREE = 'evolution.cree'
+ACTION_EVOLUTION_MODIFIE = 'evolution.modifie'
+ACTION_EVOLUTION_VALIDE = 'evolution.valide'
+ACTION_EVOLUTION_REJETE = 'evolution.rejete'
+ACTION_EVOLUTION_SUPPRIME = 'evolution.supprime'
+
+ACTION_GABARIT_CREE = 'gabarit.cree'
+ACTION_GABARIT_MODIFIE = 'gabarit.modifie'
+ACTION_GABARIT_SUPPRIME = 'gabarit.supprime'
+
+ACTION_OBSERVATION_TEMPLATE_CREE = 'observation_template.cree'
+ACTION_OBSERVATION_TEMPLATE_MODIFIE = 'observation_template.modifie'
+ACTION_OBSERVATION_TEMPLATE_SUPPRIME = 'observation_template.supprime'
+
+CATEGORIE_OBSERVATION = 'observation'
+CATEGORIE_EVOLUTION = 'evolution'
+CATEGORIE_GABARIT = 'gabarit'
+
+# Ajoutez à CATEGORIE_CHOICES :
+# (CATEGORIE_OBSERVATION, 'Observations'),
+# (CATEGORIE_EVOLUTION, 'Évolutions'),
+# (CATEGORIE_GABARIT, 'Gabarits'),
+
+
+
+
 
 

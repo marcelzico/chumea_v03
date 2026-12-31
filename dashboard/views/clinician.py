@@ -38,6 +38,13 @@ class DashboardClinicianView(ClinicianRequiredMixin, TemplateView):
             .values('profil', 'service__nom')
         )
 
+        # ---- Visites récentes dans mes services ----
+        from consultations.models import Visite
+        ctx['visites_recentes'] = Visite.objects.filter(
+            service__in=services,
+            is_deleted=False,
+        ).select_related('patient', 'service').order_by('-date', '-heure_debut')[:5]
+
         # --- Patients dont je suis médecin référent (Couche 4) ---
         ctx['mes_patients_referes'] = (
             Patient.objects

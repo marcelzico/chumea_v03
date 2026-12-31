@@ -59,7 +59,9 @@ INSTALLED_APPS = [
     'audit',
     'consultations',
     'parcours',
-    
+    'observations',
+    'evolutions',
+
 ]
 
 MIDDLEWARE = [

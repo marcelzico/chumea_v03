@@ -1,0 +1,93 @@
+{% extends "consultations/base_consultation.html" %}
+
+{% block title %}Visite — {{ visite.patient.nom_complet }}{% endblock %}
+
+{% block consultation_content %}
+<div class="container py-4">
+
+  <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+    <a href="{% url 'consultations_admin:visite_list' %}"
+       class="btn btn-sm btn-outline-secondary">
+      <i class="bi bi-arrow-left"></i> Retour
+    </a>
+    <div class="d-flex gap-2 flex-wrap">
+      {% if visite.statut == 'en_cours' %}
+        <form method="post" action="{% url 'consultations_admin:visite_cloture' visite.pk %}"
+              class="d-inline">
+          {% csrf_token %}
+          <button type="submit" class="btn btn-sm btn-success">Clôturer</button>
+        </form>
+        <form method="post" action="{% url 'consultations_admin:visite_annule' visite.pk %}"
+              class="d-inline">
+          {% csrf_token %}
+          <button type="submit" class="btn btn-sm btn-warning">Annuler</button>
+        </form>
+      {% endif %}
+      <a href="{% url 'consultations_admin:visite_update' visite.pk %}"
+         class="btn btn-sm btn-outline-primary">Modifier</a>
+      <a href="{% url 'consultations_admin:visite_delete' visite.pk %}"
+         class="btn btn-sm btn-outline-danger">Supprimer</a>
+    </div>
+  </div>
+
+  <div class="card mb-4">
+    <div class="card-body">
+      <div class="row">
+        <div class="col-12 col-md-8">
+          <h1 class="h4 mb-1">Visite du {{ visite.date|date:"d/m/Y" }}</h1>
+          <div class="text-muted">
+            {{ visite.patient.nom_complet }}
+            <span class="badge bg-secondary ms-2">{{ visite.patient.numero_patient }}</span>
+          </div>
+        </div>
+        <div class="col-12 col-md-4 text-md-end mt-3 mt-md-0">
+          {% include "consultations/_partials/_statut_badge.html" with statut=visite.statut_validation %}
+          {% if visite.duree_minutes %}
+            <div class="small text-muted mt-2">Durée : {{ visite.duree_minutes }} min</div>
+          {% endif %}
+        </div>
+      </div>
+      <hr>
+      <dl class="row mb-0 small">
+        <dt class="col-4 col-md-2">Service</dt>
+        <dd class="col-8 col-md-4">{{ visite.service.nom|default:"—" }}</dd>
+        <dt class="col-4 col-md-2">Médecin</dt>
+        <dd class="col-8 col-md-4">{{ visite.id_medecin.nom_complet|default:"—" }}</dd>
+        <dt class="col-4 col-md-2">Type</dt>
+        <dd class="col-8 col-md-4">{{ visite.get_type_visite_display }}</dd>
+        <dt class="col-4 col-md-2">Temporalité</dt>
+        <dd class="col-8 col-md-4">{{ visite.get_temporalite_display }}</dd>
+        <dt class="col-4 col-md-2">Statut</dt>
+        <dd class="col-8 col-md-4">{{ visite.get_statut_display }}</dd>
+        <dt class="col-4 col-md-2">Décision</dt>
+        <dd class="col-8 col-md-4">{{ visite.get_decision_display|default:"—" }}</dd>
+        <dt class="col-4 col-md-2">Motif</dt>
+        <dd class="col-8 col-md-10">{{ visite.motif|default:"—"|linebreaksbr }}</dd>
+        <dt class="col-4 col-md-2">Déroulement</dt>
+        <dd class="col-8 col-md-10">{{ visite.deroulement|default:"—"|linebreaksbr }}</dd>
+        <dt class="col-4 col-md-2">Conclusion</dt>
+        <dd class="col-8 col-md-10">{{ visite.conclusion|default:"—"|linebreaksbr }}</dd>
+      </dl>
+    </div>
+  </div>
+
+  {% if admissions_liees %}
+    <div class="card mb-4">
+      <div class="card-header">Admissions liées</div>
+      <ul class="list-group list-group-flush">
+        {% for a in admissions_liees %}
+          <li class="list-group-item">
+            <a href="{% url 'parcours_admin:admission_detail' a.pk %}">
+              {{ a.numero_admission }}
+            </a>
+            — {{ a.date_heure_admission|date:"d/m/Y H:i" }}
+          </li>
+        {% endfor %}
+      </ul>
+    </div>
+  {% endif %}
+
+</div>
+{% endblock %}
+
+

@@ -1,0 +1,40 @@
+<div class="card">
+  <div class="card-header d-flex justify-content-between align-items-center">
+    <span><i class="bi bi-graph-up"></i> Évolutions</span>
+    {% if hospitalisation_active %}
+      <a href="{% url 'evolutions_clinician:template_create' hospitalisation_active.pk %}"
+         class="btn btn-sm btn-outline-primary">+ Créer template</a>
+    {% endif %}
+  </div>
+  <div class="card-body">
+    {% if evolutions_patient %}
+      <div class="list-group list-group-flush">
+        {% for e in evolutions_patient %}
+          <a href="{% url 'evolutions_clinician:instance_detail' e.pk %}"
+             class="list-group-item list-group-item-action px-0">
+            <div class="d-flex justify-content-between align-items-start">
+              <div>
+                <strong>{{ e.template.nom }}</strong>
+                <div class="small text-muted">
+                  {{ e.date_heure|date:"d/m/Y H:i" }}
+                </div>
+              </div>
+              <div>
+                {% if e.statut_validation == 'valide' %}
+                  <span class="badge bg-success">Validée</span>
+                {% elif e.statut_validation == 'en_attente' %}
+                  <span class="badge bg-warning text-dark">En attente</span>
+                {% else %}
+                  <span class="badge bg-secondary">{{ e.statut_validation|default:"—" }}</span>
+                {% endif %}
+              </div>
+            </div>
+          </a>
+        {% endfor %}
+      </div>
+    {% else %}
+      <p class="text-muted mb-0">Aucune évolution pour ce patient.</p>
+    {% endif %}
+  </div>
+</div>
+

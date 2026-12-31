@@ -1,0 +1,10 @@
+{# Badge de statut validation visite #}
+{% if statut == 'brouillon' %}
+  <span class="badge bg-secondary">Brouillon</span>
+{% elif statut == 'en_attente' %}
+  <span class="badge bg-warning text-dark">En attente</span>
+{% elif statut == 'valide' %}
+  <span class="badge bg-success">Validée</span>
+{% elif statut == 'rejetee' %}
+  <span class="badge bg-danger">Rejetée</span>
+{% endif %}

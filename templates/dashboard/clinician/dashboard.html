@@ -161,20 +161,32 @@
     {# ================= CONSULTATIONS DU JOUR (placeholder) ================= #}
     <div class="col-12 col-lg-6">
       <div class="card h-100">
-        <div class="card-header">
-          <i class="bi bi-clipboard-pulse"></i> Consultations du jour
+        <div class="card-header d-flex justify-content-between align-items-center">
+          <span><i class="bi bi-clipboard-pulse"></i> Consultations récentes</span>
+          <a href="{% url 'consultations_clinician:visite_list' %}" class="small">Tout voir</a>
         </div>
-        <div class="card-body text-center text-muted">
-        <div class="d-flex align-items-center gap-2">
-          <span class="text-muted small">
-            Connecté en tant que <strong>{{ request.user.nom_complet }}</strong>
-          </span>
-          <form method="post" action="{% url 'comptes:logout' %}" class="d-inline">
-            {% csrf_token %}
-            <button type="submit" class="btn btn-sm btn-outline-secondary">
-              <i class="bi bi-box-arrow-right"></i> Déconnexion
-            </button>
-          </form>
+        <div class="card-body">
+          {% if visites_recentes %}
+            <div class="list-group list-group-flush">
+              {% for v in visites_recentes %}
+                <a href="{% url 'consultations_clinician:visite_detail' v.pk %}"
+                  class="list-group-item list-group-item-action px-0">
+                  <div class="d-flex justify-content-between">
+                    <div>
+                      <strong>{{ v.patient.nom_complet }}</strong>
+                      <div class="small text-muted">
+                        {{ v.date|date:"d/m/Y" }}
+                        {% if v.heure_debut %} · {{ v.heure_debut|time:"H:i" }}{% endif %}
+                      </div>
+                    </div>
+                    <span class="badge bg-light text-dark">{{ v.get_type_visite_display }}</span>
+                  </div>
+                </a>
+              {% endfor %}
+            </div>
+          {% else %}
+            <p class="text-muted mb-0">Aucune consultation récente.</p>
+          {% endif %}
         </div>
       </div>
     </div>

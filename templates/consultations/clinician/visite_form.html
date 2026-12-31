@@ -1,0 +1,84 @@
+{% extends "consultations/base_consultation.html" %}
+
+{% block title %}{{ titre }} — {{ patient.nom_complet }}{% endblock %}
+
+{% block consultation_content %}
+<div class="container py-4">
+  <div class="mb-3">
+    <a href="{% url 'patients_clinician:dossier' patient.pk %}"
+       class="btn btn-sm btn-outline-secondary">
+      <i class="bi bi-arrow-left"></i> Retour au dossier
+    </a>
+  </div>
+
+  <h1 class="h3 mb-4">{{ titre }}</h1>
+
+  <div class="alert alert-light border mb-3">
+    <strong>Patient :</strong> {{ patient.nom_complet }}
+    <span class="badge bg-secondary ms-2">{{ patient.numero_patient }}</span>
+  </div>
+
+  <form method="post" enctype="multipart/form-data" novalidate>
+    {% csrf_token %}
+    {% if form.non_field_errors %}
+      <div class="alert alert-danger">{{ form.non_field_errors|join:" " }}</div>
+    {% endif %}
+
+    <div class="card mb-3">
+      <div class="card-header">Contexte de la visite</div>
+      <div class="card-body">
+        <div class="row g-3">
+          <div class="col-12 col-md-6">
+            <label class="form-label">Type de visite *</label>
+            {{ form.type_visite }}
+          </div>
+          <div class="col-12 col-md-6">
+            <label class="form-label">Temporalité *</label>
+            {{ form.temporalite }}
+          </div>
+          <div class="col-12 col-md-3">
+            <label class="form-label">Date *</label>
+            {{ form.date }}
+          </div>
+          <div class="col-6 col-md-2">
+            <label class="form-label">Début</label>
+            {{ form.heure_debut }}
+          </div>
+          <div class="col-6 col-md-1">
+            <label class="form-label">Fin</label>
+            {{ form.heure_fin }}
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card mb-3">
+      <div class="card-header">Contenu clinique</div>
+      <div class="card-body">
+        <div class="row g-3">
+          <div class="col-12"><label class="form-label">Motif de consultation</label>{{ form.motif }}</div>
+          <div class="col-12"><label class="form-label">Déroulement</label>{{ form.deroulement }}</div>
+          <div class="col-12"><label class="form-label">Conclusion</label>{{ form.conclusion }}</div>
+          <div class="col-12 col-md-6"><label class="form-label">Décision</label>{{ form.decision }}</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card mb-3">
+      <div class="card-header">Pièce jointe</div>
+      <div class="card-body">
+        <label class="form-label">Enregistrement audio (optionnel)</label>
+        {{ form.fichier }}
+      </div>
+    </div>
+
+    <div class="d-flex gap-2">
+      <button type="submit" class="btn btn-primary">Enregistrer</button>
+      <a href="{% url 'patients_clinician:dossier' patient.pk %}"
+         class="btn btn-outline-secondary">Annuler</a>
+    </div>
+  </form>
+</div>
+{% endblock %}
+
+

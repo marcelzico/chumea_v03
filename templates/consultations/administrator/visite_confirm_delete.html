@@ -1,0 +1,28 @@
+{% extends "consultations/base_consultation.html" %}
+
+{% block title %}Supprimer la visite{% endblock %}
+
+{% block consultation_content %}
+<div class="container py-5">
+  <div class="card border-danger mx-auto" style="max-width: 560px;">
+    <div class="card-header bg-danger-subtle text-danger-emphasis">
+      <i class="bi bi-exclamation-triangle"></i> Suppression
+    </div>
+    <div class="card-body">
+      <p>Supprimer la visite du <strong>{{ visite.date|date:"d/m/Y" }}</strong>
+        pour <strong>{{ visite.patient.nom_complet }}</strong> ?</p>
+      <p class="text-muted small">
+        La suppression sera refusée si des admissions ou épisodes ATU y sont liés.
+      </p>
+      <form method="post" class="d-flex gap-2">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-danger">Supprimer</button>
+        <a href="{% url 'consultations_admin:visite_detail' visite.pk %}"
+           class="btn btn-outline-secondary">Annuler</a>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+

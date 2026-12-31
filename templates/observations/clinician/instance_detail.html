@@ -1,0 +1,124 @@
+{% extends "observations/base_observation.html" %}
+
+{% block title %}Observation — {{ instance.patient.nom_complet }}{% endblock %}
+
+{% block observation_content %}
+<div class="container py-4">
+
+  <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+    <a href="{% url 'patients_clinician:dossier' instance.patient.pk %}"
+       class="btn btn-sm btn-outline-secondary">
+      <i class="bi bi-arrow-left"></i> Dossier patient
+    </a>
+    <div class="d-flex gap-2 flex-wrap">
+      {% if peut_valider and instance.statut_validation == 'en_attente' %}
+        <form method="post" action="{% url 'observations_clinician:instance_valider' instance.pk %}" class="d-inline">
+          {% csrf_token %}
+          <button class="btn btn-sm btn-success">Valider</button>
+        </form>
+        <button class="btn btn-sm btn-outline-danger"
+                data-bs-toggle="modal" data-bs-target="#rejetModal">Rejeter</button>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="card mb-4">
+    <div class="card-body">
+      <h1 class="h4 mb-1">Observation — {{ instance.template.nom }}</h1>
+      <div class="text-muted">
+        {{ instance.patient.nom_complet }}
+        <span class="badge bg-secondary ms-2">{{ instance.patient.numero_patient }}</span>
+      </div>
+      <div class="mt-2">
+        {% if instance.statut_validation == 'valide' %}
+          <span class="badge bg-success">Validée</span>
+        {% elif instance.statut_validation == 'en_attente' %}
+          <span class="badge bg-warning text-dark">En attente</span>
+        {% elif instance.statut_validation == 'rejetee' %}
+          <span class="badge bg-danger">Rejetée</span>
+        {% else %}
+          <span class="badge bg-secondary">Brouillon</span>
+        {% endif %}
+      </div>
+      {% if instance.motif_rejet %}
+        <div class="alert alert-danger mt-2 mb-0">
+          <strong>Motif de rejet :</strong> {{ instance.motif_rejet }}
+        </div>
+      {% endif %}
+    </div>
+  </div>
+
+  {# ---- Appareils → Temps → Signes ---- #}
+  {% for appareil in appareils %}
+    <div class="card mb-3">
+      <div class="card-header">
+        <strong>{{ appareil.appareil_template.get_appareil_display }}</strong>
+        {% if appareil.appareil_template.description %}
+          <div class="small text-muted">{{ appareil.appareil_template.description }}</div>
+        {% endif %}
+      </div>
+      <div class="card-body">
+        {% for temps in appareil.temps.all %}
+          <h5 class="h6">{{ temps.temps_template.get_nom_display }}</h5>
+          <div class="ms-3 mb-3">
+            {% for signe in temps.signes_cocher.all %}
+              <div class="mb-1">
+                <strong>{{ signe.signe_template.nom }} :</strong>
+                {{ signe.get_present_display }}
+              </div>
+            {% endfor %}
+            {% for signe in temps.signes_completer.all %}
+              <div class="mb-1">
+                <strong>{{ signe.signe_template.nom }} :</strong>
+                {{ signe.valeur_affichee }}
+              </div>
+            {% endfor %}
+          </div>
+        {% endfor %}
+        {% if appareil.observations %}
+          <div class="alert alert-light mb-0">
+            <strong>Observations :</strong> {{ appareil.observations|linebreaksbr }}
+          </div>
+        {% endif %}
+      </div>
+    </div>
+  {% empty %}
+    <div class="alert alert-info">Aucun appareil à afficher.</div>
+  {% endfor %}
+
+  {# ---- Conclusion ---- #}
+  {% if instance.conclusion %}
+    <div class="card mb-4">
+      <div class="card-header">Conclusion</div>
+      <div class="card-body">{{ instance.conclusion|linebreaksbr }}</div>
+    </div>
+  {% endif %}
+
+  {# ---- Modal rejet ---- #}
+  {% if peut_valider and instance.statut_validation == 'en_attente' %}
+    <div class="modal fade" id="rejetModal" tabindex="-1" aria-hidden="true">
+      <div class="modal-dialog">
+        <form method="post" action="{% url 'observations_clinician:instance_rejeter' instance.pk %}">
+          {% csrf_token %}
+          <div class="modal-content">
+            <div class="modal-header">
+              <h5 class="modal-title">Rejeter l'observation</h5>
+              <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
+            </div>
+            <div class="modal-body">
+              <label class="form-label">Motif de rejet *</label>
+              <textarea name="motif" class="form-control" rows="3" required></textarea>
+            </div>
+            <div class="modal-footer">
+              <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Annuler</button>
+              <button type="submit" class="btn btn-danger">Rejeter</button>
+            </div>
+          </div>
+        </form>
+      </div>
+    </div>
+  {% endif %}
+
+</div>
+{% endblock %}
+

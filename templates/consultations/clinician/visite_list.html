@@ -1,0 +1,51 @@
+{% extends "consultations/base_consultation.html" %}
+
+{% block title %}Mes visites{% endblock %}
+
+{% block consultation_content %}
+<div class="container-fluid py-4">
+
+  <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+    <h1 class="h3 mb-0">Visites dans mes services</h1>
+  </div>
+
+  <div class="card">
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0">
+        <thead class="table-light">
+          <tr>
+            <th>Date</th><th>Patient</th><th>Service</th>
+            <th>Type</th><th>Statut</th><th>Validation</th>
+            <th class="text-end">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for v in visites %}
+            <tr>
+              <td>{{ v.date|date:"d/m/Y" }}</td>
+              <td>
+                {{ v.patient.nom_complet }}
+                <div class="small text-muted">{{ v.patient.numero_patient }}</div>
+              </td>
+              <td>{{ v.service.nom|default:"—" }}</td>
+              <td>{{ v.get_type_visite_display }}</td>
+              <td>{{ v.get_statut_display }}</td>
+              <td>{% include "consultations/_partials/_statut_badge.html" with statut=v.statut_validation %}</td>
+              <td class="text-end">
+                <a href="{% url 'consultations_clinician:visite_detail' v.pk %}"
+                   class="btn btn-sm btn-outline-primary">Voir</a>
+              </td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="7" class="text-center text-muted py-4">Aucune visite.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  {% include "consultations/_partials/_pagination.html" %}
+</div>
+{% endblock %}
+
+
