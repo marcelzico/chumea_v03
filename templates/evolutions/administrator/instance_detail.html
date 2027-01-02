@@ -1,0 +1,151 @@
+{% extends "evolutions/base_evolution.html" %}
+
+{% block title %}Évolution — {{ instance.patient }}{% endblock %}
+
+{% block evolution_content %}
+<div class="container-fluid py-3">
+  <nav aria-label="breadcrumb" class="mb-2">
+    <ol class="breadcrumb mb-0 small">
+      <li class="breadcrumb-item"><a href="{% url 'patients_admin:dossier' instance.patient.pk %}">{{ instance.patient }}</a></li>
+      <li class="breadcrumb-item active">Évolution</li>
+    </ol>
+  </nav>
+
+  <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-4">
+    <div>
+      <h1 class="page-title mb-1">{{ instance.template.nom|default:"Évolution" }}</h1>
+      <div class="d-flex flex-wrap gap-2 align-items-center">
+        <span class="text-muted small">{{ instance.patient }}</span>
+        {% if instance.statut_validation == 'valide' %}<span class="badge bg-success">Validée</span>
+        {% elif instance.statut_validation == 'en_attente' %}<span class="badge bg-warning text-dark">En attente</span>
+        {% elif instance.statut_validation == 'rejetee' %}<span class="badge bg-danger">Rejetée</span>
+        {% else %}<span class="badge bg-secondary">{{ instance.get_statut_validation_display|default:"Brouillon" }}</span>{% endif %}
+        <span class="text-muted small">{{ instance.date_heure|date:"d/m/Y H:i" }}</span>
+      </div>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+      {% if peut_modifier %}
+        <a href="{% url 'evolutions_admin:instance_saisie' instance.pk %}" class="btn btn-primary btn-sm">
+          <i class="bi bi-pencil-square"></i><span class="d-none d-sm-inline"> Saisir</span>
+        </a>
+      {% endif %}
+      {% if peut_valider and instance.statut_validation == 'en_attente' %}
+        <form method="post" action="{% url 'evolutions_admin:instance_valider' instance.pk %}" class="d-inline">
+          {% csrf_token %}
+          <button type="submit" class="btn btn-success btn-sm" onclick="return confirm('Valider ?');">
+            <i class="bi bi-check2-circle"></i><span class="d-none d-sm-inline"> Valider</span>
+          </button>
+        </form>
+        <button type="button" class="btn btn-outline-danger btn-sm" data-bs-toggle="modal" data-bs-target="#rejetModal">
+          <i class="bi bi-x-circle"></i><span class="d-none d-sm-inline"> Rejeter</span>
+        </button>
+      {% endif %}
+      <a href="{% url 'patients_admin:dossier' instance.patient.pk %}" class="btn btn-outline-secondary btn-sm">
+        <i class="bi bi-arrow-left"></i><span class="d-none d-sm-inline"> Dossier</span>
+      </a>
+    </div>
+  </div>
+
+  {% if instance.motif_rejet %}
+    <div class="alert alert-danger"><strong>Motif de rejet :</strong> {{ instance.motif_rejet }}</div>
+  {% endif %}
+
+  <div class="row g-3 mb-4">
+    <div class="col-12 col-md-5">
+      <div class="card h-100">
+        <div class="card-header fw-semibold py-2">Contexte</div>
+        <div class="card-body small">
+          <dl class="row mb-0">
+            <dt class="col-5 text-muted">Template</dt><dd class="col-7">{{ instance.template.nom|default:"—" }}</dd>
+            <dt class="col-5 text-muted">Date</dt><dd class="col-7">{{ instance.date_heure|date:"d/m/Y H:i" }}</dd>
+            {% if instance.hospitalisation %}
+            <dt class="col-5 text-muted">Hospitalisation</dt><dd class="col-7">{{ instance.hospitalisation }}</dd>
+            {% endif %}
+          </dl>
+        </div>
+      </div>
+    </div>
+    <div class="col-12 col-md-7">
+      <div class="card h-100">
+        <div class="card-header fw-semibold py-2">Conclusion</div>
+        <div class="card-body">
+          {% if instance.conclusion %}<p class="mb-0" style="white-space:pre-wrap">{{ instance.conclusion }}</p>
+          {% else %}<p class="text-muted small mb-0">Aucune conclusion.</p>{% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <h2 class="h5 mb-3">Détail de la saisie</h2>
+  {% if appareils %}
+    {% for appareil in appareils %}
+    <div class="card mb-3">
+      <div class="card-header fw-semibold py-2">
+        {{ appareil.appareil_template.get_appareil_display|default:"Appareil" }}
+      </div>
+      <div class="card-body">
+        {% for temps in appareil.temps.all %}
+          {% if not temps.is_deleted %}
+          <div class="mb-3">
+            <div class="fw-semibold small text-uppercase text-muted mb-2">
+              {{ temps.temps_template.get_nom_display|default:temps.temps_template.nom }}
+            </div>
+            <div class="row g-2">
+              {% for s in temps.signes_cocher.all %}
+                {% if not s.is_deleted %}
+                <div class="col-12 col-sm-6">
+                  <div class="d-flex justify-content-between border rounded px-2 py-1">
+                    <span class="small">{{ s.signe_template.nom }}</span>
+                    <span class="badge bg-secondary">{{ s.get_present_display|default:s.present|default:"—" }}</span>
+                  </div>
+                </div>
+                {% endif %}
+              {% endfor %}
+              {% for s in temps.signes_completer.all %}
+                {% if not s.is_deleted %}
+                <div class="col-12 col-sm-6">
+                  <div class="d-flex justify-content-between border rounded px-2 py-1">
+                    <span class="small">{{ s.signe_template.nom }}</span>
+                    <span class="fw-medium small">{{ s.valeur_affichee|default:s.valeur_texte|default:s.valeur_nombre|default:"—" }}</span>
+                  </div>
+                </div>
+                {% endif %}
+              {% endfor %}
+            </div>
+          </div>
+          {% endif %}
+        {% endfor %}
+      </div>
+    </div>
+    {% endfor %}
+  {% else %}
+    <div class="alert alert-info">Aucune donnée structurée.
+      {% if peut_modifier %}<a href="{% url 'evolutions_admin:instance_saisie' instance.pk %}">Lancer la saisie</a>.{% endif %}
+    </div>
+  {% endif %}
+
+  {% if peut_valider and instance.statut_validation == 'en_attente' %}
+  <div class="modal fade" id="rejetModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+      <form method="post" action="{% url 'evolutions_admin:instance_rejeter' instance.pk %}">
+        {% csrf_token %}
+        <div class="modal-content">
+          <div class="modal-header">
+            <h5 class="modal-title">Rejeter l'évolution</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+          </div>
+          <div class="modal-body">
+            <label class="form-label">Motif *</label>
+            <textarea name="motif" class="form-control" rows="3" required></textarea>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Annuler</button>
+            <button type="submit" class="btn btn-danger">Rejeter</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

@@ -1,69 +1,85 @@
 {% extends "evolutions/base_evolution.html" %}
 {% load form_extras %}
 
-{% block title %}Saisie — {{ instance.template.nom }}{% endblock %}
+{% block title %}Saisie évolution — {{ instance.template.nom }}{% endblock %}
 
 {% block evolution_content %}
-<div class="container py-4">
+<div class="container-fluid py-3">
+  <nav aria-label="breadcrumb" class="mb-2">
+    <ol class="breadcrumb mb-0 small">
+      <li class="breadcrumb-item"><a href="{% url 'patients_clinician:dossier' instance.patient.pk %}">{{ instance.patient }}</a></li>
+      <li class="breadcrumb-item"><a href="{% url 'evolutions_clinician:instance_detail' instance.pk %}">Évolution</a></li>
+      <li class="breadcrumb-item active">Saisie</li>
+    </ol>
+  </nav>
 
-  <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
-    <a href="{% url 'evolutions_clinician:instance_detail' instance.pk %}"
-       class="btn btn-sm btn-outline-secondary">
-      <i class="bi bi-arrow-left"></i> Retour
+  <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-4">
+    <div>
+      <h1 class="page-title mb-1">Saisie — {{ instance.template.nom }}</h1>
+      <div class="text-muted small">{{ instance.patient }} · {{ instance.date_heure|date:"d/m/Y H:i" }}</div>
+    </div>
+    <a href="{% url 'evolutions_clinician:instance_detail' instance.pk %}" class="btn btn-outline-secondary btn-sm">
+      <i class="bi bi-arrow-left"></i><span class="d-none d-sm-inline"> Détail</span>
     </a>
-  </div>
-
-  <h1 class="h4 mb-3">Saisie — {{ instance.template.nom }}</h1>
-
-  <div class="alert alert-light border mb-3">
-    <strong>Patient :</strong> {{ instance.patient.nom_complet }}
-    <span class="badge bg-secondary ms-2">{{ instance.patient.numero_patient }}</span>
   </div>
 
   <form method="post" novalidate>
     {% csrf_token %}
+    {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}
 
     {% for appareil_info in form.appareils_structure %}
-      <div class="card mb-3">
-        <div class="card-header">
-          <strong>{{ appareil_info.appareil.appareil_template.get_appareil_display }}</strong>
-        </div>
-        <div class="card-body">
-          {% for temps_info in appareil_info.temps %}
-            <h6 class="mt-3">{{ temps_info.temps.temps_template.get_nom_display }}</h6>
-            <div class="row g-2 mb-3">
-              {% for s in temps_info.signes_cocher %}
-                <div class="col-12 col-md-6">
-                  <label class="form-label small mb-1">{{ s.instance.signe_template.nom }}</label>
-                  {{ form|lookup:s.field_name }}
-                </div>
-              {% endfor %}
-              {% for s in temps_info.signes_completer %}
-                <div class="col-12 col-md-6">
-                  <label class="form-label small mb-1">
-                    {{ s.instance.signe_template.nom }}
-                    {% if s.instance.unite %}({{ s.instance.unite }}){% endif %}
-                  </label>
-                  {{ form|lookup:s.field_name }}
-                </div>
-              {% endfor %}
-            </div>
-          {% endfor %}
-        </div>
+    <div class="card mb-3">
+      <div class="card-header fw-semibold py-2">
+        {{ appareil_info.appareil.appareil_template.get_appareil_display }}
       </div>
+      <div class="card-body">
+        {% for temps_info in appareil_info.temps %}
+        <div class="mb-4 {% if not forloop.last %}border-bottom pb-3{% endif %}">
+          <h6 class="text-uppercase text-muted small mb-3">
+            {{ temps_info.temps.temps_template.get_nom_display }}
+          </h6>
+          <div class="row g-3">
+            {% for s in temps_info.signes_cocher %}
+            <div class="col-12 col-sm-6 col-lg-4">
+              <label class="form-label small mb-1">{{ s.instance.signe_template.nom }}</label>
+              {{ form|lookup:s.field_name }}
+            </div>
+            {% endfor %}
+            {% for s in temps_info.signes_completer %}
+            <div class="col-12 col-sm-6 col-lg-4">
+              <label class="form-label small mb-1">
+                {{ s.instance.signe_template.nom }}
+                {% if s.instance.signe_template.unite %}<span class="text-muted">({{ s.instance.signe_template.unite }})</span>{% endif %}
+              </label>
+              {{ form|lookup:s.field_name }}
+            </div>
+            {% endfor %}
+          </div>
+        </div>
+        {% empty %}
+        <p class="text-muted small mb-0">Aucun temps.</p>
+        {% endfor %}
+      </div>
+    </div>
+    {% empty %}
+    <div class="alert alert-warning">Aucune structure de signes.</div>
     {% endfor %}
 
     <div class="card mb-3">
-      <div class="card-header">Conclusion</div>
+      <div class="card-header fw-semibold py-2">Conclusion</div>
       <div class="card-body">
-        {{ form.conclusion }}
+        {% if form.conclusion %}{{ form.conclusion }}
+        {% else %}
+          <textarea name="conclusion" class="form-control" rows="3">{{ instance.conclusion }}</textarea>
+        {% endif %}
       </div>
     </div>
 
-    <div class="d-flex gap-2">
-      <button type="submit" class="btn btn-primary">Enregistrer</button>
-      <a href="{% url 'evolutions_clinician:instance_detail' instance.pk %}"
-         class="btn btn-outline-secondary">Annuler</a>
+    <div class="d-flex flex-wrap gap-2 sticky-bottom bg-white py-3 border-top">
+      <button type="submit" class="btn btn-primary flex-grow-1 flex-sm-grow-0">
+        <i class="bi bi-check-lg"></i> Enregistrer
+      </button>
+      <a href="{% url 'evolutions_clinician:instance_detail' instance.pk %}" class="btn btn-outline-secondary">Annuler</a>
     </div>
   </form>
 </div>

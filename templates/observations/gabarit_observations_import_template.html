@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Import template — Gabarits{% endblock %}
+
+{% block content %}
+<div class="container py-3">
+  <h1 class="page-title mb-4">Importer un template</h1>
+  <div class="card">
+    <div class="card-body">
+      <form method="post" enctype="multipart/form-data" novalidate>
+        {% csrf_token %}
+        <div class="mb-3">
+          <label class="form-label">Fichier (JSON ou CSV)</label>
+          <input type="file" name="fichier" class="form-control" accept=".json,.csv" required>
+        </div>
+        <button type="submit" class="btn btn-primary"><i class="bi bi-upload"></i> Importer</button>
+        <a href="javascript:history.back()" class="btn btn-outline-secondary">Annuler</a>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

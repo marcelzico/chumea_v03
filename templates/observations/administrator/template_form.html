@@ -1,0 +1,80 @@
+{% extends "observations/base_observation.html" %}
+
+{% block title %}{{ titre }} — Administration{% endblock %}
+
+{% block observation_content %}
+<div class="container py-3" style="max-width: 720px;">
+
+  <nav aria-label="breadcrumb" class="mb-2">
+    <ol class="breadcrumb mb-0 small">
+      <li class="breadcrumb-item">
+        <a href="{% url 'observations_admin:template_list' %}">Templates</a>
+      </li>
+      <li class="breadcrumb-item active">{{ titre }}</li>
+    </ol>
+  </nav>
+
+  <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-4">
+    <h1 class="page-title mb-0">{{ titre }}</h1>
+    <a href="{% url 'observations_admin:template_list' %}" class="btn btn-outline-secondary btn-sm">
+      <i class="bi bi-arrow-left"></i><span class="d-none d-sm-inline"> Retour</span>
+    </a>
+  </div>
+
+  <form method="post" novalidate>
+    {% csrf_token %}
+    {% if form.non_field_errors %}
+      <div class="alert alert-danger">{{ form.non_field_errors }}</div>
+    {% endif %}
+
+    <div class="card mb-3">
+      <div class="card-header fw-semibold">
+        <i class="bi bi-file-earmark-medical me-1"></i> Informations du template
+      </div>
+      <div class="card-body">
+        <div class="row g-3">
+          {% for field in form %}
+            <div class="col-12 {% if field.name != 'description' %}col-md-6{% endif %}">
+              {% if field.field.widget.input_type == 'checkbox' %}
+                <div class="form-check mt-2">
+                  {{ field }}
+                  <label class="form-check-label" for="{{ field.id_for_label }}">
+                    {{ field.label }}
+                  </label>
+                </div>
+              {% else %}
+                <label class="form-label" for="{{ field.id_for_label }}">
+                  {{ field.label }}{% if field.field.required %} <span class="text-danger">*</span>{% endif %}
+                </label>
+                {{ field }}
+              {% endif %}
+              {% if field.help_text %}
+                <div class="form-text">{{ field.help_text }}</div>
+              {% endif %}
+              {% if field.errors %}
+                <div class="invalid-feedback d-block">{{ field.errors }}</div>
+              {% endif %}
+            </div>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+
+    <div class="d-flex flex-wrap gap-2">
+      <button type="submit" class="btn btn-primary">
+        <i class="bi bi-check-lg"></i> Enregistrer
+      </button>
+      <a href="{% url 'observations_admin:template_list' %}" class="btn btn-outline-secondary">Annuler</a>
+    </div>
+  </form>
+
+  {% if object %}
+  <div class="alert alert-light border mt-4 small">
+    Après enregistrement, allez dans
+    <a href="{% url 'observations_admin:template_detail' object.pk %}">la fiche détail</a>
+    pour gérer les appareils, temps et signes.
+  </div>
+  {% endif %}
+</div>
+{% endblock %}
+

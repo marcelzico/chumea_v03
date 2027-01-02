@@ -3,51 +3,41 @@
 {% block title %}Créer un template d'évolution{% endblock %}
 
 {% block evolution_content %}
-<div class="container py-4">
-  <div class="mb-3">
-    <a href="{% url 'patients_clinician:dossier' patient.pk %}"
-       class="btn btn-sm btn-outline-secondary">
-      <i class="bi bi-arrow-left"></i> Retour au dossier
-    </a>
-  </div>
-
-  <h1 class="h4 mb-3">Créer un template d'évolution</h1>
-
-  <div class="alert alert-light border mb-3">
-    <strong>Patient :</strong> {{ patient.nom_complet }}
-    <span class="badge bg-secondary ms-2">{{ patient.numero_patient }}</span>
-    {% if hospitalisation %}
-      <br>
-      <strong>Hospitalisation :</strong>
-      {{ hospitalisation.date_heure_entree|date:"d/m/Y H:i" }}
-      {% if hospitalisation.admission.service %}
-        · {{ hospitalisation.admission.service.nom }}
-      {% endif %}
-    {% endif %}
-  </div>
-
+<div class="container py-3" style="max-width: 640px;">
+  <h1 class="page-title mb-4">Créer un template depuis un gabarit</h1>
   <form method="post" novalidate>
     {% csrf_token %}
-    <div class="mb-3">
-      <label class="form-label">Gabarit source (optionnel)</label>
-      <select name="gabarit" class="form-select">
-        <option value="">— Aucun gabarit (template vide) —</option>
-        {% for g in gabarits %}
-          <option value="{{ g.pk }}">
-            [{{ g.get_categorie_display }}] {{ g.nom }}
-            {% if g.est_par_defaut %}(par défaut){% endif %}
-          </option>
-        {% endfor %}
-      </select>
-      <div class="form-text">
-        Le template d'évolution sera copié depuis le gabarit choisi.
+    {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}
+    <div class="card mb-3">
+      <div class="card-body">
+        <div class="row g-3">
+          {% for field in form %}
+          <div class="col-12">
+            <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+            {{ field }}
+            {% if field.errors %}<div class="invalid-feedback d-block">{{ field.errors }}</div>{% endif %}
+          </div>
+          {% empty %}
+          <div class="col-12">
+            <label class="form-label">Gabarit source</label>
+            <select name="gabarit" class="form-select" required>
+              <option value="">— Choisir —</option>
+              {% for g in gabarits %}
+                <option value="{{ g.pk }}">{{ g.nom }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="col-12">
+            <label class="form-label">Nom du template</label>
+            <input type="text" name="nom" class="form-control" required>
+          </div>
+          {% endfor %}
+        </div>
       </div>
     </div>
-
-    <div class="d-flex gap-2">
-      <button type="submit" class="btn btn-primary">Créer le template</button>
-      <a href="{% url 'patients_clinician:dossier' patient.pk %}"
-         class="btn btn-outline-secondary">Annuler</a>
+    <div class="d-flex flex-wrap gap-2">
+      <button type="submit" class="btn btn-primary"><i class="bi bi-check-lg"></i> Créer</button>
+      <a href="javascript:history.back()" class="btn btn-outline-secondary">Annuler</a>
     </div>
   </form>
 </div>

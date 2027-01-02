@@ -46,7 +46,7 @@
         href="{% url 'parcours_admin:atu_list' %}">
         <i class="bi bi-lightning"></i> Parcours
       </a>
-
+      
       <div class="nav-section">Observations</div>
 
       <a class="nav-link {% if '/administration/observations/templates/' in request.path %}active{% endif %}"
@@ -61,9 +61,24 @@
         href="{% url 'observations_admin:instance_list' %}">
         <i class="bi bi-door-open"></i> Instances
       </a>
-      <a class="nav-link {% if '/administration/observations/bulk/' in request.path %}active{% endif %}"
+      <a class="nav-link {% if '/administration/observations/bulk/import/' in request.path %}active{% endif %}"
         href="{% url 'observations_admin:import_template' %}">
-        <i class="bi bi-door-open"></i> Bulk action
+        <i class="bi bi-door-open"></i> Importer template JSON
+      </a>
+      <a class="nav-link {% if '/administration/observations/bulk/create-json/' in request.path %}active{% endif %}"
+        href="{% url 'observations_admin:create_template_json' %}">
+        <i class="bi bi-door-open"></i> Créer template JSON 
+      </a>
+
+      <div class="nav-section">Evolutions</div>
+
+      <a class="nav-link {% if '/administration/evolutions/templates/' in request.path %}active{% endif %}"
+        href="{% url 'evolutions_admin:template_list' %}">
+        <i class="bi bi-door-open"></i> Templates
+      </a>
+      <a class="nav-link {% if '/administration/evolutions/instances/' in request.path %}active{% endif %}"
+        href="{% url 'evolutions_admin:instance_list' %}">
+        <i class="bi bi-door-open"></i> Instances
       </a>
     {% endif %}
 

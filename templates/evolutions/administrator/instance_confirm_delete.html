@@ -1,0 +1,22 @@
+{% extends "evolutions/base_evolution.html" %}
+
+{% block title %}Supprimer instance{% endblock %}
+
+{% block evolution_content %}
+<div class="container py-5">
+  <div class="card border-danger mx-auto" style="max-width: 560px;">
+    <div class="card-header bg-danger-subtle text-danger-emphasis">
+      <i class="bi bi-exclamation-triangle"></i> Suppression
+    </div>
+    <div class="card-body">
+      <p>Supprimer l'instance <strong>{{ object }}</strong> ?</p>
+      <p class="text-muted small">Soft delete : l'élément n'apparaîtra plus dans les listes.</p>
+      <form method="post" class="d-flex flex-wrap gap-2">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-danger">Confirmer</button>
+        <a href="{% url 'evolutions_admin:instance_list' %}" class="btn btn-outline-secondary">Annuler</a>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

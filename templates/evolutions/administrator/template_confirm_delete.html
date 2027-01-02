@@ -1,0 +1,23 @@
+{% extends "evolutions/base_evolution.html" %}
+
+{% block title %}Supprimer {{ template.nom }}{% endblock %}
+
+{% block evolution_content %}
+<div class="container py-5" style="max-width: 560px;">
+  <div class="card border-danger">
+    <div class="card-header bg-danger-subtle text-danger-emphasis">
+      <i class="bi bi-exclamation-triangle me-1"></i> Confirmation
+    </div>
+    <div class="card-body">
+      <p class="mb-2">Supprimer le template <strong>{{ template.nom }}</strong> (patient : {{ template.patient }}) ?</p>
+      <p class="text-muted small mb-3">Impossible s'il existe des instances liées. Soft delete sinon.</p>
+      <form method="post" class="d-flex flex-wrap gap-2">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-danger"><i class="bi bi-trash"></i> Confirmer</button>
+        <a href="{% url 'evolutions_admin:template_detail' template.pk %}" class="btn btn-outline-secondary">Annuler</a>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}
+

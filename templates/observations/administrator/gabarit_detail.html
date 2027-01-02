@@ -1,0 +1,286 @@
+{% extends "observations/base_observation.html" %}
+
+{% block title %}{{ gabarit.nom }} — Structure{% endblock %}
+
+{% block observation_content %}
+<div class="container-fluid py-3">
+
+  <nav aria-label="breadcrumb" class="mb-2">
+    <ol class="breadcrumb mb-0 small">
+      <li class="breadcrumb-item">
+        <a href="{% url 'observations_admin:gabarit_list' %}">Gabarits</a>
+      </li>
+      <li class="breadcrumb-item active" aria-current="page">{{ gabarit.nom }}</li>
+    </ol>
+  </nav>
+
+  <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-4">
+    <div>
+      <h1 class="page-title mb-1">{{ gabarit.nom }}</h1>
+      <div class="d-flex flex-wrap gap-2 align-items-center">
+        {% if gabarit.categorie %}
+          <span class="badge bg-secondary-subtle text-secondary-emphasis">
+            {{ gabarit.get_categorie_display|default:gabarit.categorie }}
+          </span>
+        {% endif %}
+      </div>
+      {% if gabarit.description %}
+        <p class="text-muted small mt-2 mb-0">{{ gabarit.description }}</p>
+      {% endif %}
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+      <a href="{% url 'observations_admin:gabarit_export_json' gabarit.pk %}" class="btn btn-outline-secondary btn-sm">
+        <i class="bi bi-download"></i><span class="d-none d-sm-inline"> Export JSON</span>
+      </a>
+      <a href="{% url 'observations_admin:gabarit_update' gabarit.pk %}" class="btn btn-outline-primary btn-sm">
+        <i class="bi bi-pencil"></i><span class="d-none d-sm-inline"> Modifier</span>
+      </a>
+      <a href="{% url 'observations_admin:gabarit_list' %}" class="btn btn-outline-secondary btn-sm">
+        <i class="bi bi-arrow-left"></i><span class="d-none d-sm-inline"> Liste</span>
+      </a>
+    </div>
+  </div>
+
+  {# Ajouter un appareil #}
+  <div class="card mb-4">
+    <div class="card-header py-2">
+      <span class="fw-semibold"><i class="bi bi-plus-circle me-1"></i> Ajouter un appareil</span>
+    </div>
+    <div class="card-body py-3">
+      <form method="post" action="{% url 'observations_admin:gab_appareil_add' gabarit.pk %}" class="row g-2 align-items-end">
+        {% csrf_token %}
+        <div class="col-12 col-md-5">
+          <label class="form-label small mb-1">Appareil</label>
+          <select name="appareil" class="form-select form-select-sm" required>
+            <option value="">— Choisir —</option>
+            {% for code, label in appareils_choices %}
+              <option value="{{ code }}">{{ label }}</option>
+            {% empty %}
+              {# fallback si le contexte n'envoie pas les choices #}
+              <option value="digestif">Digestif</option>
+              <option value="respiratoire">Respiratoire</option>
+              <option value="cardiovasculaire">Cardiovasculaire</option>
+              <option value="neurologique">Neurologique</option>
+              <option value="signes_generaux">Signes généraux</option>
+              <option value="parametres_vitaux">Paramètres vitaux</option>
+              <option value="autre">Autre</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="col-6 col-md-2">
+          <label class="form-label small mb-1">Ordre</label>
+          <input type="number" name="ordre" value="0" min="0" class="form-control form-control-sm">
+        </div>
+        <div class="col-6 col-md-3">
+          <label class="form-label small mb-1">Description</label>
+          <input type="text" name="description" class="form-control form-control-sm">
+        </div>
+        <div class="col-12 col-md-2">
+          <button type="submit" class="btn btn-primary btn-sm w-100">
+            <i class="bi bi-plus-lg"></i> Ajouter
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  {% if appareils %}
+    <div class="accordion" id="accordionGabAppareils">
+      {% for app in appareils %}
+      <div class="accordion-item mb-2 border rounded overflow-hidden">
+        <h2 class="accordion-header" id="gab-heading-{{ app.pk }}">
+          <button class="accordion-button {% if not forloop.first %}collapsed{% endif %} py-2"
+                  type="button"
+                  data-bs-toggle="collapse"
+                  data-bs-target="#gab-collapse-{{ app.pk }}"
+                  aria-expanded="{% if forloop.first %}true{% else %}false{% endif %}">
+            <span class="fw-semibold me-2">{{ app.get_appareil_display|default:app.appareil }}</span>
+            <span class="badge bg-light text-dark border">{{ app.temps.count }} temps</span>
+          </button>
+        </h2>
+        <div id="gab-collapse-{{ app.pk }}"
+             class="accordion-collapse collapse {% if forloop.first %}show{% endif %}"
+             data-bs-parent="#accordionGabAppareils">
+          <div class="accordion-body pt-2">
+
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+              <small class="text-muted">{{ app.description|default:"" }}</small>
+              <form method="post" action="{% url 'observations_admin:gab_appareil_delete' app.pk %}"
+                    onsubmit="return confirm('Supprimer cet appareil et tout son contenu ?');">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-outline-danger btn-sm">
+                  <i class="bi bi-trash"></i><span class="d-none d-sm-inline"> Supprimer</span>
+                </button>
+              </form>
+            </div>
+
+            {# Ajouter temps #}
+            <form method="post" action="{% url 'observations_admin:gab_temps_add' app.pk %}"
+                  class="row g-2 align-items-end mb-3 p-2 bg-light rounded">
+              {% csrf_token %}
+              <div class="col-12 col-sm-5">
+                <label class="form-label small mb-1">Temps d'examen</label>
+                <select name="nom" class="form-select form-select-sm" required>
+                  <option value="">— Choisir —</option>
+                  {% for code, label in temps_choices %}
+                    <option value="{{ code }}">{{ label }}</option>
+                  {% empty %}
+                    <option value="inspection">Inspection</option>
+                    <option value="palpation">Palpation</option>
+                    <option value="percussion">Percussion</option>
+                    <option value="auscultation">Auscultation</option>
+                    <option value="autre">Autre</option>
+                  {% endfor %}
+                </select>
+              </div>
+              <div class="col-6 col-sm-2">
+                <label class="form-label small mb-1">Ordre</label>
+                <input type="number" name="ordre" value="0" min="0" class="form-control form-control-sm">
+              </div>
+              <div class="col-6 col-sm-3">
+                <label class="form-label small mb-1">Description</label>
+                <input type="text" name="description" class="form-control form-control-sm">
+              </div>
+              <div class="col-12 col-sm-2">
+                <button type="submit" class="btn btn-success btn-sm w-100">
+                  <i class="bi bi-plus-lg"></i> Temps
+                </button>
+              </div>
+            </form>
+
+            {% for tmp in app.temps.all %}
+              {% if not tmp.is_deleted %}
+              <div class="border rounded mb-3 p-3">
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+                  <div>
+                    <span class="fw-semibold">{{ tmp.get_nom_display|default:tmp.nom }}</span>
+                    {% if tmp.description %}
+                      <span class="text-muted small ms-1">— {{ tmp.description }}</span>
+                    {% endif %}
+                  </div>
+                  <form method="post" action="{% url 'observations_admin:gab_temps_delete' tmp.pk %}"
+                        onsubmit="return confirm('Supprimer ce temps et ses signes ?');">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-outline-danger btn-sm py-0 px-2">
+                      <i class="bi bi-trash"></i>
+                    </button>
+                  </form>
+                </div>
+
+                {# Signes à cocher #}
+                <div class="mb-2">
+                  <div class="small text-uppercase text-muted mb-1">Signes à cocher</div>
+                  <ul class="list-group list-group-flush mb-2">
+                    {% for s in tmp.signes_cocher.all %}
+                      {% if not s.is_deleted %}
+                      <li class="list-group-item d-flex justify-content-between align-items-center px-0 py-1">
+                        <span>{{ s.nom }}</span>
+                        <form method="post" action="{% url 'observations_admin:gab_signe_delete' 'cocher' s.pk %}"
+                              onsubmit="return confirm('Supprimer ?');">
+                          {% csrf_token %}
+                          <button type="submit" class="btn btn-link btn-sm text-danger p-0">
+                            <i class="bi bi-x-lg"></i>
+                          </button>
+                        </form>
+                      </li>
+                      {% endif %}
+                    {% empty %}
+                      <li class="list-group-item px-0 py-1 text-muted small">Aucun</li>
+                    {% endfor %}
+                  </ul>
+                  <form method="post" action="{% url 'observations_admin:gab_signe_cocher_add' tmp.pk %}"
+                        class="row g-1 align-items-center">
+                    {% csrf_token %}
+                    <div class="col-12 col-sm">
+                      <input type="text" name="nom" class="form-control form-control-sm"
+                            placeholder="Nouveau signe à cocher…" required>
+                    </div>
+                    <div class="col-6 col-sm-auto">
+                      <input type="number" name="ordre" class="form-control form-control-sm"
+                            placeholder="Order" required>
+                    </div>
+                    <div class="col-auto">
+                      <button type="submit" class="btn btn-outline-primary btn-sm">+</button>
+                    </div>
+                  </form>
+                </div>
+
+                {# Signes à compléter #}
+                <div>
+                  <div class="small text-uppercase text-muted mb-1">Signes à compléter</div>
+                  <ul class="list-group list-group-flush mb-2">
+                    {% for s in tmp.signes_completer.all %}
+                      {% if not s.is_deleted %}
+                      <li class="list-group-item d-flex justify-content-between align-items-center px-0 py-1">
+                        <span>
+                          {{ s.nom }}
+                          <span class="badge bg-light text-dark border ms-1">
+                            {{ s.get_type_valeur_display|default:s.type_valeur }}
+                          </span>
+                          {% if s.unite %}<span class="text-muted small">({{ s.unite }})</span>{% endif %}
+                        </span>
+                        <form method="post" action="{% url 'observations_admin:gab_signe_delete' 'completer' s.pk %}"
+                              onsubmit="return confirm('Supprimer ?');">
+                          {% csrf_token %}
+                          <button type="submit" class="btn btn-link btn-sm text-danger p-0">
+                            <i class="bi bi-x-lg"></i>
+                          </button>
+                        </form>
+                      </li>
+                      {% endif %}
+                    {% empty %}
+                      <li class="list-group-item px-0 py-1 text-muted small">Aucun</li>
+                    {% endfor %}
+                  </ul>
+                  <form method="post" action="{% url 'observations_admin:gab_signe_completer_add' tmp.pk %}"
+                        class="row g-1 align-items-center">
+                    {% csrf_token %}
+                    <div class="col-12 col-sm">
+                      <input type="text" name="nom" class="form-control form-control-sm"
+                             placeholder="Nom du signe…" required>
+                    </div>
+                    <div class="col-6 col-sm-auto">
+                      <input type="number" name="ordre" class="form-control form-control-sm" placeholder="Ordre">
+                    </div>
+                    <div class="col-6 col-sm-auto">
+                      <select name="type_valeur" class="form-select form-select-sm">
+                        <option value="texte">Texte</option>
+                        <option value="nombre">Nombre</option>
+                        <option value="choix">Choix</option>
+                        <option value="echelle">Échelle</option>
+                      </select>
+                    </div>
+                    <div class="col-6 col-sm-auto">
+                      <input type="text" name="unite" class="form-control form-control-sm" placeholder="Unité">
+                    </div>
+                    <div class="col-auto">
+                      <button type="submit" class="btn btn-outline-primary btn-sm">+</button>
+                    </div>
+                  </form>
+                </div>
+              </div>
+              {% endif %}
+            {% empty %}
+              <p class="text-muted small mb-0">Aucun temps. Ajoutez-en un ci-dessus.</p>
+            {% endfor %}
+
+          </div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="alert alert-info d-flex align-items-center gap-2">
+      <i class="bi bi-info-circle fs-4"></i>
+      <div>
+        Aucun appareil pour l'instant.<br>
+        <span class="small">Ajoutez le premier via le formulaire ci-dessus.</span>
+      </div>
+    </div>
+  {% endif %}
+
+</div>
+{% endblock %}
+
+
+

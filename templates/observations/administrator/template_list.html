@@ -1,0 +1,189 @@
+{% extends "observations/base_observation.html" %}
+
+{% block title %}Templates d'observation — Administration{% endblock %}
+
+{% block observation_content %}
+<div class="container-fluid py-3">
+
+  {# ---- En-tête + actions ---- #}
+  <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+    <div>
+      <h1 class="page-title mb-0">Templates d'observation</h1>
+      <p class="text-muted small mb-0">
+        Standards par service · structure appareils → temps → signes
+      </p>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+      <a href="{% url 'observations_admin:import_template' %}" class="btn btn-outline-secondary btn-sm">
+        <i class="bi bi-upload"></i><span class="d-none d-sm-inline"> Importer</span>
+      </a>
+      <a href="{% url 'observations_admin:create_template_json' %}" class="btn btn-outline-secondary btn-sm">
+        <i class="bi bi-code-slash"></i><span class="d-none d-sm-inline"> JSON</span>
+      </a>
+      <a href="{% url 'observations_admin:template_create' %}" class="btn btn-primary btn-sm">
+        <i class="bi bi-plus-lg"></i><span class="d-none d-sm-inline"> Nouveau template</span>
+      </a>
+    </div>
+  </div>
+
+  {# ---- Filtres ---- #}
+  <form method="get" class="card card-body mb-3 py-2">
+    <div class="row g-2 align-items-center">
+      <div class="col-12 col-md-5">
+        <input type="text" name="q" value="{{ filtres.q }}"
+               class="form-control form-control-sm"
+               placeholder="Rechercher (nom, service)…">
+      </div>
+      <div class="col-8 col-md-4">
+        <select name="service" class="form-select form-select-sm">
+          <option value="">— Tous les services —</option>
+          {% for s in services_choices %}
+            <option value="{{ s.pk }}" {% if filtres.service == s.pk|stringformat:"s" %}selected{% endif %}>
+              {{ s.nom }}
+            </option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-4 col-md-3 d-flex gap-1">
+        <button type="submit" class="btn btn-outline-primary btn-sm flex-fill">
+          <i class="bi bi-search"></i>
+        </button>
+        {% if filtres.q or filtres.service %}
+          <a href="{% url 'observations_admin:template_list' %}" class="btn btn-outline-secondary btn-sm" title="Réinitialiser">
+            <i class="bi bi-x-lg"></i>
+          </a>
+        {% endif %}
+      </div>
+    </div>
+  </form>
+
+  {# ---- Table desktop ---- #}
+  <div class="card table-mobile">
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0">
+        <thead class="table-light">
+          <tr>
+            <th>Nom</th>
+            <th>Service</th>
+            <th class="d-none d-lg-table-cell">Catégorie</th>
+            <th class="d-none d-md-table-cell">Version</th>
+            <th>Statut</th>
+            <th class="text-end">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for t in templates %}
+          <tr>
+            <td>
+              <a href="{% url 'observations_admin:template_detail' t.pk %}" class="fw-semibold text-decoration-none">
+                {{ t.nom }}
+              </a>
+              {% if t.est_par_defaut %}
+                <span class="badge bg-info-subtle text-info-emphasis ms-1">Défaut</span>
+              {% endif %}
+            </td>
+            <td>
+              <span class="badge bg-secondary-subtle text-secondary-emphasis">{{ t.service.nom }}</span>
+            </td>
+            <td class="d-none d-lg-table-cell text-muted small">{{ t.get_categorie_display|default:t.categorie }}</td>
+            <td class="d-none d-md-table-cell"><code>v{{ t.version }}</code></td>
+            <td>
+              {% if t.est_actif %}
+                <span class="badge bg-success">Actif</span>
+              {% else %}
+                <span class="badge bg-secondary">Inactif</span>
+              {% endif %}
+            </td>
+            <td class="text-end text-nowrap">
+              <a href="{% url 'observations_admin:template_detail' t.pk %}"
+                 class="btn btn-sm btn-outline-secondary" title="Voir la structure">
+                <i class="bi bi-eye"></i>
+              </a>
+              <a href="{% url 'observations_admin:template_update' t.pk %}"
+                 class="btn btn-sm btn-outline-primary" title="Modifier">
+                <i class="bi bi-pencil"></i>
+              </a>
+              <a href="{% url 'observations_admin:template_delete' t.pk %}"
+                 class="btn btn-sm btn-outline-danger" title="Supprimer">
+                <i class="bi bi-trash"></i>
+              </a>
+            </td>
+          </tr>
+          {% empty %}
+          <tr>
+            <td colspan="6" class="text-center text-muted py-5">
+              <i class="bi bi-inbox d-block mb-2" style="font-size:2rem;opacity:.4"></i>
+              Aucun template.
+              <a href="{% url 'observations_admin:template_create' %}">Créer le premier</a>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  {# ---- Cards mobile ---- #}
+  <div class="cards-mobile">
+    {% for t in templates %}
+    <div class="mobile-card">
+      <div class="d-flex justify-content-between align-items-start mb-2">
+        <div>
+          <a href="{% url 'observations_admin:template_detail' t.pk %}" class="fw-semibold text-decoration-none">
+            {{ t.nom }}
+          </a>
+          <div class="small text-muted">{{ t.service.nom }} · v{{ t.version }}</div>
+        </div>
+        {% if t.est_actif %}
+          <span class="badge bg-success">Actif</span>
+        {% else %}
+          <span class="badge bg-secondary">Inactif</span>
+        {% endif %}
+      </div>
+      <div class="mobile-card-actions d-flex gap-2">
+        <a href="{% url 'observations_admin:template_detail' t.pk %}" class="btn btn-sm btn-outline-secondary flex-fill">
+          <i class="bi bi-eye"></i> Structure
+        </a>
+        <a href="{% url 'observations_admin:template_update' t.pk %}" class="btn btn-sm btn-outline-primary">
+          <i class="bi bi-pencil"></i>
+        </a>
+        <a href="{% url 'observations_admin:template_delete' t.pk %}" class="btn btn-sm btn-outline-danger">
+          <i class="bi bi-trash"></i>
+        </a>
+      </div>
+    </div>
+    {% empty %}
+    <div class="text-center text-muted py-5">
+      <i class="bi bi-inbox d-block mb-2" style="font-size:2rem;opacity:.4"></i>
+      Aucun template.
+      <div class="mt-2">
+        <a href="{% url 'observations_admin:template_create' %}" class="btn btn-primary btn-sm">Créer le premier</a>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+
+  {# ---- Pagination ---- #}
+  {% if is_paginated %}
+  <nav class="mt-3" aria-label="Pagination">
+    <ul class="pagination justify-content-center flex-wrap mb-0">
+      {% if page_obj.has_previous %}
+        <li class="page-item">
+          <a class="page-link" href="?page={{ page_obj.previous_page_number }}{% if filtres.q %}&q={{ filtres.q }}{% endif %}{% if filtres.service %}&service={{ filtres.service }}{% endif %}">←</a>
+        </li>
+      {% endif %}
+      <li class="page-item disabled">
+        <span class="page-link">{{ page_obj.number }} / {{ page_obj.paginator.num_pages }}</span>
+      </li>
+      {% if page_obj.has_next %}
+        <li class="page-item">
+          <a class="page-link" href="?page={{ page_obj.next_page_number }}{% if filtres.q %}&q={{ filtres.q }}{% endif %}{% if filtres.service %}&service={{ filtres.service }}{% endif %}">→</a>
+        </li>
+      {% endif %}
+    </ul>
+  </nav>
+  {% endif %}
+
+</div>
+{% endblock %}
+

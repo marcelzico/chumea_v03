@@ -1,35 +1,30 @@
 {% extends "observations/base_observation.html" %}
 
-{% block title %}Observation — {{ instance.patient.nom_complet }}{% endblock %}
+{% block title %}Observation — {{ instance.patient }}{% endblock %}
 
 {% block observation_content %}
-<div class="container py-4">
+<div class="container-fluid py-3">
 
-  <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
-    <a href="{% url 'patients_clinician:dossier' instance.patient.pk %}"
-       class="btn btn-sm btn-outline-secondary">
-      <i class="bi bi-arrow-left"></i> Dossier patient
-    </a>
-    <div class="d-flex gap-2 flex-wrap">
-      {% if peut_valider and instance.statut_validation == 'en_attente' %}
-        <form method="post" action="{% url 'observations_clinician:instance_valider' instance.pk %}" class="d-inline">
-          {% csrf_token %}
-          <button class="btn btn-sm btn-success">Valider</button>
-        </form>
-        <button class="btn btn-sm btn-outline-danger"
-                data-bs-toggle="modal" data-bs-target="#rejetModal">Rejeter</button>
-      {% endif %}
-    </div>
-  </div>
+  <nav aria-label="breadcrumb" class="mb-2">
+    <ol class="breadcrumb mb-0 small">
+      <li class="breadcrumb-item">
+        <a href="{% url 'patients_clinician:dossier' instance.patient.pk %}">{{ instance.patient }}</a>
+      </li>
+      <li class="breadcrumb-item active">Observation</li>
+    </ol>
+  </nav>
 
-  <div class="card mb-4">
-    <div class="card-body">
-      <h1 class="h4 mb-1">Observation — {{ instance.template.nom }}</h1>
-      <div class="text-muted">
-        {{ instance.patient.nom_complet }}
-        <span class="badge bg-secondary ms-2">{{ instance.patient.numero_patient }}</span>
-      </div>
-      <div class="mt-2">
+  {# En-tête + actions #}
+  <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-4">
+    <div>
+      <h1 class="page-title mb-1">
+        {{ instance.template.nom|default:"Observation" }}
+      </h1>
+      <div class="d-flex flex-wrap gap-2 align-items-center">
+        <span class="text-muted small">{{ instance.patient }}</span>
+        {% if instance.patient.numero_patient %}
+          <span class="badge bg-secondary-subtle text-secondary-emphasis">{{ instance.patient.numero_patient }}</span>
+        {% endif %}
         {% if instance.statut_validation == 'valide' %}
           <span class="badge bg-success">Validée</span>
         {% elif instance.statut_validation == 'en_attente' %}
@@ -37,88 +32,227 @@
         {% elif instance.statut_validation == 'rejetee' %}
           <span class="badge bg-danger">Rejetée</span>
         {% else %}
-          <span class="badge bg-secondary">Brouillon</span>
+          <span class="badge bg-secondary">{{ instance.get_statut_validation_display|default:"Brouillon" }}</span>
         {% endif %}
+        <span class="text-muted small">{{ instance.date_heure|date:"d/m/Y H:i" }}</span>
       </div>
-      {% if instance.motif_rejet %}
-        <div class="alert alert-danger mt-2 mb-0">
-          <strong>Motif de rejet :</strong> {{ instance.motif_rejet }}
-        </div>
+    </div>
+
+    <div class="d-flex flex-wrap gap-2">
+      {% if peut_modifier %}
+        <a href="{% url 'observations_clinician:instance_saisie' instance.pk %}" class="btn btn-primary btn-sm">
+          <i class="bi bi-pencil-square"></i><span class="d-none d-sm-inline"> Saisir</span>
+        </a>
       {% endif %}
+      {% if peut_valider and instance.statut_validation == 'en_attente' %}
+        <form method="post" action="{% url 'observations_clinician:instance_valider' instance.pk %}" class="d-inline">
+          {% csrf_token %}
+          <button type="submit" class="btn btn-success btn-sm"
+                  onclick="return confirm('Valider cette observation ?');">
+            <i class="bi bi-check2-circle"></i><span class="d-none d-sm-inline"> Valider</span>
+          </button>
+        </form>
+        <button type="button" class="btn btn-outline-danger btn-sm"
+                data-bs-toggle="modal" data-bs-target="#rejetModal">
+          <i class="bi bi-x-circle"></i><span class="d-none d-sm-inline"> Rejeter</span>
+        </button>
+      {% endif %}
+      <a href="{% url 'patients_clinician:dossier' instance.patient.pk %}" class="btn btn-outline-secondary btn-sm">
+        <i class="bi bi-arrow-left"></i><span class="d-none d-sm-inline"> Dossier</span>
+      </a>
     </div>
   </div>
 
-  {# ---- Appareils → Temps → Signes ---- #}
-  {% for appareil in appareils %}
-    <div class="card mb-3">
-      <div class="card-header">
-        <strong>{{ appareil.appareil_template.get_appareil_display }}</strong>
-        {% if appareil.appareil_template.description %}
-          <div class="small text-muted">{{ appareil.appareil_template.description }}</div>
-        {% endif %}
-      </div>
-      <div class="card-body">
-        {% for temps in appareil.temps.all %}
-          <h5 class="h6">{{ temps.temps_template.get_nom_display }}</h5>
-          <div class="ms-3 mb-3">
-            {% for signe in temps.signes_cocher.all %}
-              <div class="mb-1">
-                <strong>{{ signe.signe_template.nom }} :</strong>
-                {{ signe.get_present_display }}
-              </div>
-            {% endfor %}
-            {% for signe in temps.signes_completer.all %}
-              <div class="mb-1">
-                <strong>{{ signe.signe_template.nom }} :</strong>
-                {{ signe.valeur_affichee }}
-              </div>
-            {% endfor %}
-          </div>
-        {% endfor %}
-        {% if appareil.observations %}
-          <div class="alert alert-light mb-0">
-            <strong>Observations :</strong> {{ appareil.observations|linebreaksbr }}
-          </div>
-        {% endif %}
-      </div>
-    </div>
-  {% empty %}
-    <div class="alert alert-info">Aucun appareil à afficher.</div>
-  {% endfor %}
-
-  {# ---- Conclusion ---- #}
-  {% if instance.conclusion %}
-    <div class="card mb-4">
-      <div class="card-header">Conclusion</div>
-      <div class="card-body">{{ instance.conclusion|linebreaksbr }}</div>
+  {% if instance.motif_rejet %}
+    <div class="alert alert-danger">
+      <strong>Motif de rejet :</strong> {{ instance.motif_rejet }}
     </div>
   {% endif %}
 
-  {# ---- Modal rejet ---- #}
-  {% if peut_valider and instance.statut_validation == 'en_attente' %}
-    <div class="modal fade" id="rejetModal" tabindex="-1" aria-hidden="true">
-      <div class="modal-dialog">
-        <form method="post" action="{% url 'observations_clinician:instance_rejeter' instance.pk %}">
-          {% csrf_token %}
-          <div class="modal-content">
-            <div class="modal-header">
-              <h5 class="modal-title">Rejeter l'observation</h5>
-              <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
-            </div>
-            <div class="modal-body">
-              <label class="form-label">Motif de rejet *</label>
-              <textarea name="motif" class="form-control" rows="3" required></textarea>
-            </div>
-            <div class="modal-footer">
-              <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Annuler</button>
-              <button type="submit" class="btn btn-danger">Rejeter</button>
-            </div>
-          </div>
-        </form>
+  {# Contexte + conclusion #}
+  <div class="row g-3 mb-4">
+    <div class="col-12 col-md-5">
+      <div class="card h-100">
+        <div class="card-header fw-semibold py-2">
+          <i class="bi bi-info-circle me-1"></i> Contexte
+        </div>
+        <div class="card-body py-3 small">
+          <dl class="row mb-0">
+            <dt class="col-5 text-muted">Template</dt>
+            <dd class="col-7">{{ instance.template.nom|default:"—" }}</dd>
+            <dt class="col-5 text-muted">Service</dt>
+            <dd class="col-7">{{ instance.template.service.nom|default:"—" }}</dd>
+            <dt class="col-5 text-muted">Type</dt>
+            <dd class="col-7">{{ instance.get_type_observation_display|default:instance.type_observation }}</dd>
+            <dt class="col-5 text-muted">Date</dt>
+            <dd class="col-7">{{ instance.date_heure|date:"d/m/Y H:i" }}</dd>
+            {% if instance.cree_par %}
+            <dt class="col-5 text-muted">Saisi par</dt>
+            <dd class="col-7">{{ instance.cree_par }}</dd>
+            {% endif %}
+          </dl>
+        </div>
       </div>
     </div>
+    <div class="col-12 col-md-7">
+      <div class="card h-100">
+        <div class="card-header fw-semibold py-2 d-flex justify-content-between align-items-center">
+          <span><i class="bi bi-chat-left-text me-1"></i> Conclusion</span>
+          {% if peut_modifier %}
+            <a href="{% url 'observations_clinician:instance_saisie' instance.pk %}" class="btn btn-link btn-sm p-0">Modifier</a>
+          {% endif %}
+        </div>
+        <div class="card-body py-3">
+          {% if instance.conclusion %}
+            <p class="mb-0" style="white-space: pre-wrap;">{{ instance.conclusion }}</p>
+          {% else %}
+            <p class="text-muted small mb-0">Aucune conclusion. Utilisez « Saisir » pour en ajouter une.</p>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+
+  {# Structure saisie #}
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <h2 class="h5 mb-0">Détail de la saisie</h2>
+    {% if peut_modifier %}
+      <a href="{% url 'observations_clinician:instance_saisie' instance.pk %}" class="btn btn-outline-primary btn-sm">
+        <i class="bi bi-pencil-square"></i> Compléter la saisie
+      </a>
+    {% endif %}
+  </div>
+
+  {% if appareils %}
+    <div class="accordion" id="accordionObsClinician">
+      {% for appareil in appareils %}
+      <div class="accordion-item mb-2 border rounded overflow-hidden">
+        <h2 class="accordion-header">
+          <button class="accordion-button {% if not forloop.first %}collapsed{% endif %} py-2"
+                  type="button"
+                  data-bs-toggle="collapse"
+                  data-bs-target="#obs-app-{{ appareil.pk }}"
+                  aria-expanded="{% if forloop.first %}true{% else %}false{% endif %}">
+            <span class="fw-semibold">
+              {{ appareil.appareil_template.get_appareil_display|default:"Appareil" }}
+            </span>
+          </button>
+        </h2>
+        <div id="obs-app-{{ appareil.pk }}"
+             class="accordion-collapse collapse {% if forloop.first %}show{% endif %}"
+             data-bs-parent="#accordionObsClinician">
+          <div class="accordion-body">
+            {% if appareil.observations %}
+              <p class="small text-muted mb-3">{{ appareil.observations }}</p>
+            {% endif %}
+
+            {% for temps in appareil.temps.all %}
+              {% if not temps.is_deleted %}
+              <div class="border rounded p-3 mb-3">
+                <div class="fw-semibold mb-2">
+                  {{ temps.temps_template.get_nom_display|default:temps.temps_template.nom }}
+                </div>
+
+                {% with signes_c=temps.signes_cocher.all %}
+                  {% if signes_c %}
+                  <div class="mb-2">
+                    <div class="small text-uppercase text-muted mb-1">Signes à cocher</div>
+                    <div class="row g-2">
+                      {% for signe in signes_c %}
+                        {% if not signe.is_deleted %}
+                        <div class="col-12 col-sm-6">
+                          <div class="d-flex justify-content-between align-items-center border rounded px-2 py-1">
+                            <span class="small">{{ signe.signe_template.nom }}</span>
+                            <span class="badge
+                              {% if signe.present == 'present' or signe.present == 'anormal' or signe.present == 'augmente' %}bg-warning text-dark
+                              {% elif signe.present == 'absent' or signe.present == 'normal' %}bg-success
+                              {% else %}bg-secondary{% endif %}">
+                              {{ signe.get_present_display|default:signe.present|default:"—" }}
+                            </span>
+                          </div>
+                        </div>
+                        {% endif %}
+                      {% endfor %}
+                    </div>
+                  </div>
+                  {% endif %}
+                {% endwith %}
+
+                {% with signes_f=temps.signes_completer.all %}
+                  {% if signes_f %}
+                  <div>
+                    <div class="small text-uppercase text-muted mb-1">Signes à compléter</div>
+                    <div class="row g-2">
+                      {% for signe in signes_f %}
+                        {% if not signe.is_deleted %}
+                        <div class="col-12 col-sm-6">
+                          <div class="d-flex justify-content-between align-items-center border rounded px-2 py-1">
+                            <span class="small">
+                              {{ signe.signe_template.nom }}
+                              {% if signe.signe_template.unite %}
+                                <span class="text-muted">({{ signe.signe_template.unite }})</span>
+                              {% endif %}
+                            </span>
+                            <span class="fw-medium small">
+                              {{ signe.valeur_affichee|default:signe.valeur_texte|default:signe.valeur_nombre|default:"—" }}
+                            </span>
+                          </div>
+                        </div>
+                        {% endif %}
+                      {% endfor %}
+                    </div>
+                  </div>
+                  {% endif %}
+                {% endwith %}
+              </div>
+              {% endif %}
+            {% empty %}
+              <p class="text-muted small mb-0">Aucun temps.</p>
+            {% endfor %}
+          </div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="alert alert-info d-flex align-items-center gap-2">
+      <i class="bi bi-info-circle fs-4"></i>
+      <div>
+        Aucune donnée structurée pour l’instant.
+        {% if peut_modifier %}
+          <a href="{% url 'observations_clinician:instance_saisie' instance.pk %}">Lancer la saisie</a>.
+        {% endif %}
+      </div>
+    </div>
+  {% endif %}
+
+  {# Modal rejet #}
+  {% if peut_valider and instance.statut_validation == 'en_attente' %}
+  <div class="modal fade" id="rejetModal" tabindex="-1" aria-labelledby="rejetModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <form method="post" action="{% url 'observations_clinician:instance_rejeter' instance.pk %}">
+        {% csrf_token %}
+        <div class="modal-content">
+          <div class="modal-header">
+            <h5 class="modal-title" id="rejetModalLabel">Rejeter l'observation</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
+          </div>
+          <div class="modal-body">
+            <label class="form-label">Motif de rejet <span class="text-danger">*</span></label>
+            <textarea name="motif" class="form-control" rows="3" required
+                      placeholder="Indiquez la raison du rejet…"></textarea>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Annuler</button>
+            <button type="submit" class="btn btn-danger">Confirmer le rejet</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
   {% endif %}
 
 </div>
 {% endblock %}
+
 

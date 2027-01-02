@@ -1,0 +1,66 @@
+{% extends "observations/base_observation.html" %}
+
+{% block title %}Importer un template / gabarit{% endblock %}
+
+{% block observation_content %}
+<div class="container py-3" style="max-width: 640px;">
+
+  <nav aria-label="breadcrumb" class="mb-2">
+    <ol class="breadcrumb mb-0 small">
+      <li class="breadcrumb-item">
+        <a href="{% url 'observations_admin:template_list' %}">Templates</a>
+      </li>
+      <li class="breadcrumb-item active">Import</li>
+    </ol>
+  </nav>
+
+  <h1 class="page-title mb-4">Importer un template ou gabarit</h1>
+
+  <div class="card mb-3">
+    <div class="card-body">
+      <form method="post" enctype="multipart/form-data" novalidate>
+        {% csrf_token %}
+
+        <div class="mb-3">
+          <label class="form-label">Fichier <span class="text-danger">*</span></label>
+          <input type="file" name="fichier" class="form-control" accept=".json,.csv" required>
+          <div class="form-text">Formats acceptés : JSON (template ou gabarit) · CSV (templates)</div>
+        </div>
+
+        <div class="mb-3">
+          <label class="form-label">Service cible (pour template JSON/CSV)</label>
+          <select name="service" class="form-select">
+            <option value="">— Optionnel —</option>
+            {% for s in services %}
+              <option value="{{ s.pk }}">{{ s.nom }}</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="mb-4">
+          <label class="form-label">Patient (optionnel, certains imports)</label>
+          <select name="patient" class="form-select">
+            <option value="">— Aucun —</option>
+            {% for p in patients %}
+              <option value="{{ p.pk }}">{{ p }}</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="d-flex flex-wrap gap-2">
+          <button type="submit" class="btn btn-primary">
+            <i class="bi bi-upload"></i> Importer
+          </button>
+          <a href="{% url 'observations_admin:template_list' %}" class="btn btn-outline-secondary">Annuler</a>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="alert alert-light border small mb-0">
+    <strong>JSON gabarit</strong> → crée un gabarit et redirige vers sa fiche.<br>
+    <strong>JSON / CSV template</strong> → crée un template (service recommandé) et redirige vers la structure.
+  </div>
+</div>
+{% endblock %}
+

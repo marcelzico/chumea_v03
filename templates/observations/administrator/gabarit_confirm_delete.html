@@ -1,0 +1,31 @@
+{% extends "observations/base_observation.html" %}
+
+{% block title %}Supprimer {{ gabarit.nom }}{% endblock %}
+
+{% block observation_content %}
+<div class="container py-5" style="max-width: 560px;">
+  <div class="card border-danger">
+    <div class="card-header bg-danger-subtle text-danger-emphasis">
+      <i class="bi bi-exclamation-triangle me-1"></i> Confirmation de suppression
+    </div>
+    <div class="card-body">
+      <p class="mb-2">
+        Supprimer le gabarit <strong>{{ gabarit.nom }}</strong> ?
+      </p>
+      <p class="text-muted small mb-3">
+        Soft delete : le gabarit et sa structure ne seront plus visibles dans les listes.
+      </p>
+      <form method="post" class="d-flex flex-wrap gap-2">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-danger">
+          <i class="bi bi-trash"></i> Confirmer
+        </button>
+        <a href="{% url 'observations_admin:gabarit_detail' gabarit.pk %}" class="btn btn-outline-secondary">
+          Annuler
+        </a>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}
+

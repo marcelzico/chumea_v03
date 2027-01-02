@@ -1,0 +1,223 @@
+{% extends "observations/base_observation.html" %}
+
+{% block title %}Observation — {{ instance.patient }}{% endblock %}
+
+{% block observation_content %}
+<div class="container-fluid py-3">
+
+  <nav aria-label="breadcrumb" class="mb-2">
+    <ol class="breadcrumb mb-0 small">
+      <li class="breadcrumb-item">
+        <a href="{% url 'observations_admin:instance_list' %}">Instances</a>
+      </li>
+      <li class="breadcrumb-item active">{{ instance.patient }}</li>
+    </ol>
+  </nav>
+
+  <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-4">
+    <div>
+      <h1 class="page-title mb-1">{{ instance.patient }}</h1>
+      <div class="d-flex flex-wrap gap-2 align-items-center">
+        {% if instance.statut_validation == 'valide' %}
+          <span class="badge bg-success">Validée</span>
+        {% elif instance.statut_validation == 'en_attente' %}
+          <span class="badge bg-warning text-dark">En attente de validation</span>
+        {% elif instance.statut_validation == 'rejetee' %}
+          <span class="badge bg-danger">Rejetée</span>
+        {% else %}
+          <span class="badge bg-secondary">{{ instance.get_statut_validation_display|default:"Brouillon" }}</span>
+        {% endif %}
+        <span class="text-muted small">
+          {{ instance.date_heure|date:"d/m/Y H:i" }}
+          {% if instance.get_type_observation_display %}
+            · {{ instance.get_type_observation_display }}
+          {% endif %}
+        </span>
+      </div>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+      {% if instance.statut_validation != 'valide' %}
+        <form method="post" action="{% url 'observations_admin:instance_valider' instance.pk %}">
+          {% csrf_token %}
+          <button type="submit" class="btn btn-success btn-sm"
+                  onclick="return confirm('Valider cette observation ?');">
+            <i class="bi bi-check2-circle"></i><span class="d-none d-sm-inline"> Valider</span>
+          </button>
+        </form>
+      {% endif %}
+      <a href="{% url 'observations_admin:instance_list' %}" class="btn btn-outline-secondary btn-sm">
+        <i class="bi bi-arrow-left"></i><span class="d-none d-sm-inline"> Liste</span>
+      </a>
+    </div>
+  </div>
+
+  {# Infos générales #}
+  <div class="row g-3 mb-4">
+    <div class="col-12 col-md-6">
+      <div class="card h-100">
+        <div class="card-header fw-semibold py-2">
+          <i class="bi bi-info-circle me-1"></i> Contexte
+        </div>
+        <div class="card-body py-3">
+          <dl class="row mb-0 small">
+            <dt class="col-5 text-muted">Patient</dt>
+            <dd class="col-7">{{ instance.patient }}</dd>
+
+            <dt class="col-5 text-muted">Template</dt>
+            <dd class="col-7">
+              {% if instance.template %}
+                <a href="{% url 'observations_admin:template_detail' instance.template.pk %}">
+                  {{ instance.template.nom }}
+                </a>
+                <div class="text-muted">{{ instance.template.service.nom }}</div>
+              {% else %}—{% endif %}
+            </dd>
+
+            <dt class="col-5 text-muted">Date / heure</dt>
+            <dd class="col-7">{{ instance.date_heure|date:"d/m/Y H:i" }}</dd>
+
+            {% if instance.visite %}
+            <dt class="col-5 text-muted">Visite</dt>
+            <dd class="col-7">{{ instance.visite }}</dd>
+            {% endif %}
+
+            {% if instance.admission %}
+            <dt class="col-5 text-muted">Admission</dt>
+            <dd class="col-7">{{ instance.admission }}</dd>
+            {% endif %}
+
+            {% if instance.cree_par %}
+            <dt class="col-5 text-muted">Saisi par</dt>
+            <dd class="col-7">{{ instance.cree_par }}</dd>
+            {% endif %}
+          </dl>
+        </div>
+      </div>
+    </div>
+    <div class="col-12 col-md-6">
+      <div class="card h-100">
+        <div class="card-header fw-semibold py-2">
+          <i class="bi bi-chat-left-text me-1"></i> Conclusion
+        </div>
+        <div class="card-body py-3">
+          {% if instance.conclusion %}
+            <p class="mb-0" style="white-space: pre-wrap;">{{ instance.conclusion }}</p>
+          {% else %}
+            <p class="text-muted mb-0 small">Aucune conclusion renseignée.</p>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+
+  {# Structure saisie : appareils → temps → signes #}
+  <h2 class="h5 mb-3">Détail de la saisie</h2>
+
+  {% if appareils %}
+    <div class="accordion" id="accordionInstanceAppareils">
+      {% for app in appareils %}
+      <div class="accordion-item mb-2 border rounded overflow-hidden">
+        <h2 class="accordion-header">
+          <button class="accordion-button {% if not forloop.first %}collapsed{% endif %} py-2"
+                  type="button"
+                  data-bs-toggle="collapse"
+                  data-bs-target="#inst-app-{{ app.pk }}"
+                  aria-expanded="{% if forloop.first %}true{% else %}false{% endif %}">
+            <span class="fw-semibold">
+              {{ app.appareil_template.get_appareil_display|default:app.appareil_template.appareil|default:"Appareil" }}
+            </span>
+          </button>
+        </h2>
+        <div id="inst-app-{{ app.pk }}"
+             class="accordion-collapse collapse {% if forloop.first %}show{% endif %}"
+             data-bs-parent="#accordionInstanceAppareils">
+          <div class="accordion-body">
+            {% if app.observations %}
+              <p class="small text-muted mb-3">{{ app.observations }}</p>
+            {% endif %}
+
+            {% for tmp in app.temps.all %}
+              {% if not tmp.is_deleted %}
+              <div class="border rounded mb-3 p-3">
+                <div class="fw-semibold mb-2">
+                  {{ tmp.temps_template.get_nom_display|default:tmp.temps_template.nom|default:"Temps" }}
+                </div>
+
+                {# Signes cocher #}
+                {% with signes_c=tmp.signes_cocher.all %}
+                  {% if signes_c %}
+                  <div class="mb-2">
+                    <div class="small text-uppercase text-muted mb-1">Signes à cocher</div>
+                    <ul class="list-unstyled mb-0">
+                      {% for s in signes_c %}
+                        {% if not s.is_deleted %}
+                        <li class="d-flex justify-content-between align-items-center py-1 border-bottom border-light">
+                          <span>{{ s.signe_template.nom|default:s.nom|default:"—" }}</span>
+                          <span class="badge
+                            {% if s.valeur == 'present' or s.valeur == 'anormal' or s.valeur == 'augmente' %}bg-warning text-dark
+                            {% elif s.valeur == 'absent' or s.valeur == 'normal' %}bg-success
+                            {% else %}bg-secondary{% endif %}">
+                            {{ s.get_valeur_display|default:s.valeur|default:"—" }}
+                          </span>
+                        </li>
+                        {% endif %}
+                      {% endfor %}
+                    </ul>
+                  </div>
+                  {% endif %}
+                {% endwith %}
+
+                {# Signes compléter #}
+                {% with signes_f=tmp.signes_completer.all %}
+                  {% if signes_f %}
+                  <div>
+                    <div class="small text-uppercase text-muted mb-1">Signes à compléter</div>
+                    <ul class="list-unstyled mb-0">
+                      {% for s in signes_f %}
+                        {% if not s.is_deleted %}
+                        <li class="d-flex justify-content-between align-items-center py-1 border-bottom border-light">
+                          <span>
+                            {{ s.signe_template.nom|default:s.nom|default:"—" }}
+                            {% if s.signe_template.unite %}
+                              <span class="text-muted small">({{ s.signe_template.unite }})</span>
+                            {% endif %}
+                          </span>
+                          <span class="fw-medium">{{ s.valeur|default:"—" }}</span>
+                        </li>
+                        {% endif %}
+                      {% endfor %}
+                    </ul>
+                  </div>
+                  {% endif %}
+                {% endwith %}
+              </div>
+              {% endif %}
+            {% empty %}
+              <p class="text-muted small mb-0">Aucun temps saisi.</p>
+            {% endfor %}
+          </div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="alert alert-light border text-muted">
+      Aucune donnée d'appareil saisie pour cette instance.
+    </div>
+  {% endif %}
+
+  <div class="mt-4 d-flex flex-wrap gap-2">
+    <a href="{% url 'observations_admin:instance_delete' instance.pk %}" class="btn btn-outline-danger btn-sm">
+      <i class="bi bi-trash"></i> Supprimer
+    </a>
+    {% if instance.template %}
+      <a href="{% url 'observations_admin:template_detail' instance.template.pk %}" class="btn btn-outline-secondary btn-sm">
+        <i class="bi bi-file-earmark-medical"></i> Voir le template
+      </a>
+    {% endif %}
+  </div>
+
+</div>
+{% endblock %}
+
+

@@ -1,0 +1,176 @@
+{% extends "observations/base_observation.html" %}
+
+{% block title %}Instances d'observation — Administration{% endblock %}
+
+{% block observation_content %}
+<div class="container-fluid py-3">
+
+  <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+    <div>
+      <h1 class="page-title mb-0">Instances d'observation</h1>
+      <p class="text-muted small mb-0">Saisies cliniques liées aux templates</p>
+    </div>
+    <a href="{% url 'observations_admin:template_list' %}" class="btn btn-outline-secondary btn-sm">
+      <i class="bi bi-file-earmark-medical"></i><span class="d-none d-sm-inline"> Templates</span>
+    </a>
+  </div>
+
+  {# Filtres #}
+  <form method="get" class="card card-body mb-3 py-2">
+    <div class="row g-2 align-items-center">
+      <div class="col-12 col-md-5">
+        <input type="text" name="q" value="{{ filtres.q }}"
+               class="form-control form-control-sm"
+               placeholder="Patient (nom, prénom, n°)…">
+      </div>
+      <div class="col-8 col-md-4">
+        <select name="statut" class="form-select form-select-sm">
+          <option value="">— Tous les statuts —</option>
+          <option value="brouillon" {% if filtres.statut == 'brouillon' %}selected{% endif %}>Brouillon</option>
+          <option value="en_attente" {% if filtres.statut == 'en_attente' %}selected{% endif %}>En attente</option>
+          <option value="valide" {% if filtres.statut == 'valide' %}selected{% endif %}>Validée</option>
+          <option value="rejetee" {% if filtres.statut == 'rejetee' %}selected{% endif %}>Rejetée</option>
+        </select>
+      </div>
+      <div class="col-4 col-md-3 d-flex gap-1">
+        <button type="submit" class="btn btn-outline-primary btn-sm flex-fill">
+          <i class="bi bi-search"></i>
+        </button>
+        {% if filtres.q or filtres.statut %}
+          <a href="{% url 'observations_admin:instance_list' %}" class="btn btn-outline-secondary btn-sm" title="Réinitialiser">
+            <i class="bi bi-x-lg"></i>
+          </a>
+        {% endif %}
+      </div>
+    </div>
+  </form>
+
+  {# Table desktop #}
+  <div class="card table-mobile">
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0">
+        <thead class="table-light">
+          <tr>
+            <th>Patient</th>
+            <th class="d-none d-md-table-cell">Template / Service</th>
+            <th class="d-none d-lg-table-cell">Date</th>
+            <th>Statut</th>
+            <th class="text-end">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for inst in instances %}
+          <tr>
+            <td>
+              <a href="{% url 'observations_admin:instance_detail' inst.pk %}" class="fw-semibold text-decoration-none">
+                {{ inst.patient }}
+              </a>
+              {% if inst.patient.numero_patient %}
+                <div class="small text-muted">{{ inst.patient.numero_patient }}</div>
+              {% endif %}
+            </td>
+            <td class="d-none d-md-table-cell">
+              <div>{{ inst.template.nom|default:"—" }}</div>
+              <div class="small text-muted">{{ inst.template.service.nom|default:"" }}</div>
+            </td>
+            <td class="d-none d-lg-table-cell text-muted small">
+              {{ inst.date_heure|date:"d/m/Y H:i" }}
+            </td>
+            <td>
+              {% if inst.statut_validation == 'valide' %}
+                <span class="badge bg-success">Validée</span>
+              {% elif inst.statut_validation == 'en_attente' %}
+                <span class="badge bg-warning text-dark">En attente</span>
+              {% elif inst.statut_validation == 'rejetee' %}
+                <span class="badge bg-danger">Rejetée</span>
+              {% else %}
+                <span class="badge bg-secondary">{{ inst.get_statut_validation_display|default:inst.statut_validation|default:"Brouillon" }}</span>
+              {% endif %}
+            </td>
+            <td class="text-end text-nowrap">
+              <a href="{% url 'observations_admin:instance_detail' inst.pk %}"
+                 class="btn btn-sm btn-outline-secondary" title="Détail">
+                <i class="bi bi-eye"></i>
+              </a>
+              <a href="{% url 'observations_admin:instance_delete' inst.pk %}"
+                 class="btn btn-sm btn-outline-danger" title="Supprimer">
+                <i class="bi bi-trash"></i>
+              </a>
+            </td>
+          </tr>
+          {% empty %}
+          <tr>
+            <td colspan="5" class="text-center text-muted py-5">
+              <i class="bi bi-inbox d-block mb-2" style="font-size:2rem;opacity:.4"></i>
+              Aucune instance d'observation.
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  {# Cards mobile #}
+  <div class="cards-mobile">
+    {% for inst in instances %}
+    <div class="mobile-card">
+      <div class="d-flex justify-content-between align-items-start mb-2">
+        <div>
+          <a href="{% url 'observations_admin:instance_detail' inst.pk %}" class="fw-semibold text-decoration-none">
+            {{ inst.patient }}
+          </a>
+          <div class="small text-muted">
+            {{ inst.template.nom|default:"" }}
+            {% if inst.date_heure %} · {{ inst.date_heure|date:"d/m/Y H:i" }}{% endif %}
+          </div>
+        </div>
+        {% if inst.statut_validation == 'valide' %}
+          <span class="badge bg-success">Validée</span>
+        {% elif inst.statut_validation == 'en_attente' %}
+          <span class="badge bg-warning text-dark">En attente</span>
+        {% else %}
+          <span class="badge bg-secondary">{{ inst.get_statut_validation_display|default:"Brouillon" }}</span>
+        {% endif %}
+      </div>
+      <div class="d-flex gap-2">
+        <a href="{% url 'observations_admin:instance_detail' inst.pk %}" class="btn btn-sm btn-outline-secondary flex-fill">
+          <i class="bi bi-eye"></i> Voir
+        </a>
+        <a href="{% url 'observations_admin:instance_delete' inst.pk %}" class="btn btn-sm btn-outline-danger">
+          <i class="bi bi-trash"></i>
+        </a>
+      </div>
+    </div>
+    {% empty %}
+    <div class="text-center text-muted py-5">
+      <i class="bi bi-inbox d-block mb-2" style="font-size:2rem;opacity:.4"></i>
+      Aucune instance.
+    </div>
+    {% endfor %}
+  </div>
+
+  {% if is_paginated %}
+  <nav class="mt-3" aria-label="Pagination">
+    <ul class="pagination justify-content-center flex-wrap mb-0">
+      {% if page_obj.has_previous %}
+        <li class="page-item">
+          <a class="page-link" href="?page={{ page_obj.previous_page_number }}{% if filtres.q %}&q={{ filtres.q }}{% endif %}{% if filtres.statut %}&statut={{ filtres.statut }}{% endif %}">←</a>
+        </li>
+      {% endif %}
+      <li class="page-item disabled">
+        <span class="page-link">{{ page_obj.number }} / {{ page_obj.paginator.num_pages }}</span>
+      </li>
+      {% if page_obj.has_next %}
+        <li class="page-item">
+          <a class="page-link" href="?page={{ page_obj.next_page_number }}{% if filtres.q %}&q={{ filtres.q }}{% endif %}{% if filtres.statut %}&statut={{ filtres.statut }}{% endif %}">→</a>
+        </li>
+      {% endif %}
+    </ul>
+  </nav>
+  {% endif %}
+
+</div>
+{% endblock %}
+
+

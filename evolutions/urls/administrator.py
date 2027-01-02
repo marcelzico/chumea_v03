@@ -31,17 +31,17 @@ urlpatterns = [
     # Sous-éléments du template
     path('templates/<uuid:template_pk>/appareils/ajouter/',
          EvolutionAppareilAddView.as_view(), name='ev_appareil_add'),
-    path('appareils/<uuid:pk>/supprimer/',
+    path('templates/appareils/<uuid:pk>/supprimer/',
          EvolutionAppareilDeleteView.as_view(), name='ev_appareil_delete'),
-    path('appareils/<uuid:appareil_pk>/temps/ajouter/',
+    path('templates/appareils/<uuid:appareil_pk>/temps/ajouter/',
          EvolutionTempsAddView.as_view(), name='ev_temps_add'),
-    path('temps/<uuid:pk>/supprimer/',
+    path('templates/temps/<uuid:pk>/supprimer/',
          EvolutionTempsDeleteView.as_view(), name='ev_temps_delete'),
-    path('temps/<uuid:temps_pk>/signes-cocher/ajouter/',
+    path('templates/temps/<uuid:temps_pk>/signes-cocher/ajouter/',
          EvolutionSigneCocherAddView.as_view(), name='ev_signe_cocher_add'),
-    path('temps/<uuid:temps_pk>/signes-completer/ajouter/',
+    path('templates/temps/<uuid:temps_pk>/signes-completer/ajouter/',
          EvolutionSigneCompleterAddView.as_view(), name='ev_signe_completer_add'),
-    path('signes/<str:kind>/<uuid:pk>/supprimer/',
+    path('templates/signes/<str:kind>/<uuid:pk>/supprimer/',
          EvolutionSigneDeleteView.as_view(), name='ev_signe_delete'),
 
     # ---- Instances ----
