@@ -5,219 +5,249 @@
 
 {% block patients_content %}
 
-{# ================= BARRE SUPÉRIEURE MINIMALE (spec §7) ================= #}
+{# ---- Topbar ---- #}
 <div class="dossier-topbar">
-  <div class="container-fluid d-flex justify-content-between align-items-center py-2">
+  <div class="container-fluid d-flex justify-content-between align-items-center py-2 px-3">
     <a href="{% url 'patients_clinician:search' %}" class="btn btn-sm btn-outline-secondary">
-      <i class="bi bi-arrow-left"></i> Recherche
+      <i class="bi bi-arrow-left"></i><span class="d-none d-sm-inline"> Recherche</span>
     </a>
     <div class="d-flex align-items-center gap-2">
-      <span class="text-muted small d-none d-md-inline">{{ request.user }}</span>
+      {% if peut_modifier %}
+        <a href="{% url 'patients_clinician:update' patient.pk %}" class="btn btn-sm btn-outline-primary">
+          <i class="bi bi-pencil"></i><span class="d-none d-md-inline"> Identité</span>
+        </a>
+      {% endif %}
     </div>
   </div>
 </div>
 
-{# ================= EN-TÊTE PATIENT COLLANT ================= #}
+{# ---- Carte identité (sticky) ---- #}
 {% include "patients/_partials/_patient_card.html" with patient=patient %}
 
-{# ================= CORPS : SIDEBAR + CONTENU ================= #}
+{# ---- Layout sidebar + contenu ---- #}
 <div class="dossier-layout">
 
-  {# ---- Sidebar modules ---- #}
   <aside class="dossier-sidebar" id="dossierSidebar">
     <nav class="nav flex-column">
-      <a class="nav-link active" data-module="overview" href="#overview">
+      <a class="nav-link {% if onglet == 'overview' or not onglet %}active{% endif %}"
+         data-module="overview" href="#overview">
         <i class="bi bi-house"></i> Vue d'ensemble
       </a>
-      <hr class="my-1">
-      <div class="text-muted small px-3 py-1 text-uppercase">Dossier actuel</div>
+      <hr class="my-1 opacity-25">
+      <div class="text-muted small px-3 py-1 text-uppercase">Administratif</div>
       <a class="nav-link" data-module="contact" href="#contact">
         <i class="bi bi-person-lines-fill"></i> Contacts
+        {% if stats.contacts %}<span class="badge bg-secondary ms-auto">{{ stats.contacts }}</span>{% endif %}
       </a>
       <a class="nav-link" data-module="medecin_referent" href="#medecin_referent">
-        <i class="bi bi-person-badge"></i> Médecins référents
+        <i class="bi bi-person-badge"></i> Médecins réf.
       </a>
       <a class="nav-link" data-module="document" href="#document">
         <i class="bi bi-file-earmark-text"></i> Documents
+        {% if stats.documents %}<span class="badge bg-secondary ms-auto">{{ stats.documents }}</span>{% endif %}
       </a>
-      <hr class="my-1">
-      <div class="text-muted small px-3 py-1 text-uppercase">Modules cliniques</div>
-      {# Ces entrées seront activées au fur et à mesure des apps futures #}
-      
-      <a class="nav-link" href="#admission" data-module="admission"><i class="bi bi-hospital"></i> Admissions <span class="badge bg-light text-dark ms-2">bientôt</span></a>
-      
+      <hr class="my-1 opacity-25">
+      <div class="text-muted small px-3 py-1 text-uppercase">Clinique</div>
+      <a class="nav-link" data-module="admission" href="#admission">
+        <i class="bi bi-hospital"></i> Admissions
+        {% if stats.admissions %}<span class="badge bg-secondary ms-auto">{{ stats.admissions }}</span>{% endif %}
+      </a>
       <a class="nav-link" data-module="consultation" href="#consultation">
         <i class="bi bi-clipboard-pulse"></i> Consultations
+        {% if stats.visites %}<span class="badge bg-secondary ms-auto">{{ stats.visites }}</span>{% endif %}
       </a>
       <a class="nav-link" data-module="observation" href="#observation">
         <i class="bi bi-journal-medical"></i> Observations
+        {% if stats.observations %}<span class="badge bg-secondary ms-auto">{{ stats.observations }}</span>{% endif %}
       </a>
-      <a class="nav-link disabled" href="#"><i class="bi bi-capsule"></i> Traitements</a>
-      <a class="nav-link disabled" href="#"><i class="bi bi-thermometer"></i> Constantes</a>
-      <a class="nav-link disabled" href="#"><i class="bi bi-eyedropper"></i> Laboratoire</a>
-      <a class="nav-link disabled" href="#"><i class="bi bi-image"></i> Imagerie</a>
+      <a class="nav-link" data-module="evolution" href="#evolution">
+        <i class="bi bi-activity"></i> Évolutions
+        {% if stats.evolutions %}<span class="badge bg-secondary ms-auto">{{ stats.evolutions }}</span>{% endif %}
+      </a>
+      <a class="nav-link disabled" href="#traitement" tabindex="-1" aria-disabled="true">
+        <i class="bi bi-capsule"></i> Traitements
+      </a>
     </nav>
   </aside>
 
-  {# ---- Contenu principal ---- #}
   <main class="dossier-main">
 
-    {# ============ VUE D'ENSEMBLE (dashboard riche) ============ #}
+    {# ========== OVERVIEW ========== #}
     <section id="overview" class="dossier-section">
       <h2 class="h5 mb-3">Vue d'ensemble</h2>
 
       {% if not acces_complet %}
-        <div class="alert alert-info">
-          <i class="bi bi-info-circle"></i>
-          Vous avez un accès <strong>identité seule</strong> à ce patient (Couche 1).
-          Les données cliniques ne sont visibles que par les cliniciens des services
-          concernés ou par les médecins référents.
+        <div class="alert alert-info d-flex align-items-start gap-2">
+          <i class="bi bi-info-circle fs-5"></i>
+          <div>
+            Accès <strong>identité seule</strong>. Les données cliniques ne sont visibles
+            que pour les cliniciens des services concernés ou les médecins référents.
+          </div>
         </div>
-      {% endif %}
+      {% else %}
 
-      {# --- Cartes de résumé --- #}
-      <div class="row g-3 mb-4">
-        <div class="col-6 col-md-3">
-          <div class="card text-center h-100">
-            <div class="card-body">
-              <div class="text-muted small">Âge</div>
-              <div class="h5 mb-0">{{ patient.age_affiche }}</div>
-              {% if patient.age_detaille.annees >= 1 %}
-                <div class="small text-muted">{{ patient.age_affiche_long }}</div>
-              {% endif %}
+      {# Stats #}
+      <div class="row g-2 g-md-3 mb-4">
+        <div class="col-6 col-md-4 col-xl-2">
+          <div class="card h-100 text-center border-0 shadow-sm">
+            <div class="card-body py-3">
+              <div class="text-muted small text-uppercase">Âge</div>
+              <div class="fs-5 fw-semibold">{{ patient.age_affiche|default:"—" }}</div>
             </div>
           </div>
         </div>
-        <div class="col-6 col-md-3">
-          <div class="card text-center h-100">
-            <div class="card-body">
-              <div class="text-muted small">Groupe sanguin</div>
-              <div class="h4 mb-0">{{ patient.groupe_sanguin }}</div>
+        <div class="col-6 col-md-4 col-xl-2">
+          <div class="card h-100 text-center border-0 shadow-sm">
+            <div class="card-body py-3">
+              <div class="text-muted small text-uppercase">Groupe</div>
+              <div class="fs-5 fw-semibold">{{ patient.groupe_sanguin|default:"—" }}</div>
             </div>
           </div>
         </div>
-        <div class="col-6 col-md-3">
-          <div class="card text-center h-100">
-            <div class="card-body">
-              <div class="text-muted small">Contacts</div>
-              <div class="h4 mb-0">{{ contacts|length|default:"—" }}</div>
+        <div class="col-6 col-md-4 col-xl-2">
+          <div class="card h-100 text-center border-0 shadow-sm">
+            <div class="card-body py-3">
+              <div class="text-muted small text-uppercase">Contacts</div>
+              <div class="fs-5 fw-semibold">{{ stats.contacts }}</div>
             </div>
           </div>
         </div>
-        <div class="col-6 col-md-3">
-          <div class="card text-center h-100">
-            <div class="card-body">
-              <div class="text-muted small">Documents</div>
-              <div class="h4 mb-0">{{ documents|length|default:"—" }}</div>
+        <div class="col-6 col-md-4 col-xl-2">
+          <div class="card h-100 text-center border-0 shadow-sm">
+            <div class="card-body py-3">
+              <div class="text-muted small text-uppercase">Admissions</div>
+              <div class="fs-5 fw-semibold">{{ stats.admissions }}</div>
+            </div>
+          </div>
+        </div>
+        <div class="col-6 col-md-4 col-xl-2">
+          <div class="card h-100 text-center border-0 shadow-sm">
+            <div class="card-body py-3">
+              <div class="text-muted small text-uppercase">Visites</div>
+              <div class="fs-5 fw-semibold">{{ stats.visites }}</div>
+            </div>
+          </div>
+        </div>
+        <div class="col-6 col-md-4 col-xl-2">
+          <div class="card h-100 text-center border-0 shadow-sm">
+            <div class="card-body py-3">
+              <div class="text-muted small text-uppercase">Obs. / Évol.</div>
+              <div class="fs-5 fw-semibold">{{ stats.observations }} / {{ stats.evolutions }}</div>
             </div>
           </div>
         </div>
       </div>
 
-      {# --- Bloc d'information clé --- #}
+      {# Actions rapides #}
+      <div class="card mb-4 border-0 shadow-sm">
+        <div class="card-header bg-transparent fw-semibold py-2">Actions rapides</div>
+        <div class="card-body">
+          <div class="d-flex flex-wrap gap-2">
+            <a href="{% url 'observations_clinician:instance_create' patient.pk %}" class="btn btn-primary btn-sm">
+              <i class="bi bi-journal-plus"></i> Observation
+            </a>
+            <a href="{% url 'consultations_clinician:visite_create' patient.pk %}" class="btn btn-outline-primary btn-sm">
+              <i class="bi bi-clipboard-plus"></i> Consultation
+            </a>
+            <a href="{% url 'evolutions_clinician:instance_create' patient.pk %}" class="btn btn-outline-primary btn-sm">
+              <i class="bi bi-activity"></i> Évolution
+            </a>
+            <a href="{% url 'patients_clinician:contact_create' patient.pk %}" class="btn btn-outline-secondary btn-sm">
+              <i class="bi bi-person-plus"></i> Contact
+            </a>
+            <a href="{% url 'patients_clinician:document_create' patient.pk %}" class="btn btn-outline-secondary btn-sm">
+              <i class="bi bi-file-earmark-plus"></i> Document
+            </a>
+            {% if hospitalisation_active %}
+              <a href="{% url 'evolutions_clinician:template_create' hospitalisation_active.pk %}"
+                 class="btn btn-outline-success btn-sm">
+                <i class="bi bi-file-earmark-medical"></i> Template évolution
+              </a>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+
+      {# Derniers événements (synthèse) #}
       <div class="row g-3">
         <div class="col-12 col-lg-6">
-          <div class="card h-100">
-            <div class="card-header">Informations administratives</div>
-            <div class="card-body">
-              <dl class="row mb-0 small">
-                <dt class="col-5">Numéro patient</dt><dd class="col-7">{{ patient.numero_patient }}</dd>
-                <dt class="col-5">Nom complet</dt><dd class="col-7">{{ patient.nom_complet }}</dd>
-                <dt class="col-5">Genre</dt><dd class="col-7">{{ patient.get_genre_display }}</dd>
-                <dt class="col-5">Date de naissance</dt><dd class="col-7">{{ patient.date_naissance|date:"d/m/Y" }}</dd>
-                <dt class="col-5">Lieu de naissance</dt><dd class="col-7">{{ patient.lieu_naissance|default:"—" }}</dd>
-                <dt class="col-5">Téléphone</dt><dd class="col-7">{{ patient.telephone|default:"—" }}</dd>
-                <dt class="col-5">Commune</dt><dd class="col-7">{{ patient.commune.nom|default:"—" }}</dd>
-                <dt class="col-5">Fokontany</dt><dd class="col-7">{{ patient.fokontany_affiche }}</dd>
-                <dt class="col-5">Adresse exacte</dt><dd class="col-7">{{ patient.adresse_exacte|default:"—"|linebreaksbr }}</dd>
-              </dl>
+          <div class="card h-100 border-0 shadow-sm">
+            <div class="card-header bg-transparent d-flex justify-content-between align-items-center py-2">
+              <span class="fw-semibold">Dernières observations</span>
+              <a href="#observation" class="small">Voir tout</a>
             </div>
-          </div>
-        </div>
-
-        <div class="col-12 col-lg-6">
-          <div class="card h-100">
-            <div class="card-header">Actions rapides</div>
-            <div class="card-body d-grid gap-2">
-              <a href="{% url 'patients_clinician:document_create' patient.pk %}"
-                 class="btn btn-outline-primary">
-                <i class="bi bi-file-earmark-plus"></i> Ajouter un document
-              </a>
-              <a href="{% url 'patients_clinician:contact_create' patient.pk %}"
-                 class="btn btn-outline-primary">
-                <i class="bi bi-person-plus"></i> Ajouter un contact
-              </a>
-              {% if peut_modifier %}
-                <a href="{% url 'patients_clinician:update' patient.pk %}"
-                   class="btn btn-outline-secondary">
-                  <i class="bi bi-pencil"></i> Modifier l'identité
+            <div class="list-group list-group-flush">
+              {% for o in observations_patient|slice:":5" %}
+                <a href="{% url 'observations_clinician:instance_detail' o.pk %}"
+                   class="list-group-item list-group-item-action py-2">
+                  <div class="d-flex justify-content-between">
+                    <span class="small fw-medium">{{ o.template.nom }}</span>
+                    <span class="text-muted small">{{ o.date_heure|date:"d/m/Y" }}</span>
+                  </div>
                 </a>
-              {% endif %}
-              {# --- Emplacement pour futures actions cliniques --- #}
-              <button class="btn btn-outline-secondary disabled" type="button">
-                <i class="bi bi-hospital"></i> Nouvelle admission
-                <span class="badge bg-light text-dark ms-1">bientôt</span>
-              </button>
-              <button class="btn btn-outline-secondary disabled" type="button">
-                <i class="bi bi-clipboard-pulse"></i> Nouvelle consultation
-                <span class="badge bg-light text-dark ms-1">bientôt</span>
-              </button>
+              {% empty %}
+                <div class="list-group-item text-muted small">Aucune observation.</div>
+              {% endfor %}
+            </div>
+          </div>
+        </div>
+        <div class="col-12 col-lg-6">
+          <div class="card h-100 border-0 shadow-sm">
+            <div class="card-header bg-transparent d-flex justify-content-between align-items-center py-2">
+              <span class="fw-semibold">Dernières consultations</span>
+              <a href="#consultation" class="small">Voir tout</a>
+            </div>
+            <div class="list-group list-group-flush">
+              {% for v in visites_patient|slice:":5" %}
+                <a href="{% url 'consultations_clinician:visite_detail' v.pk %}"
+                   class="list-group-item list-group-item-action py-2">
+                  <div class="d-flex justify-content-between">
+                    <span class="small fw-medium">{{ v.service.nom|default:"Visite" }}</span>
+                    <span class="text-muted small">{{ v.date|date:"d/m/Y" }}</span>
+                  </div>
+                </a>
+              {% empty %}
+                <div class="list-group-item text-muted small">Aucune visite.</div>
+              {% endfor %}
             </div>
           </div>
         </div>
       </div>
-
-      {# --- Frise chronologique (placeholder pour futurs modules) --- #}
-      <div class="card mt-4">
-        <div class="card-header">Frise chronologique des événements</div>
-        <div class="card-body">
-          {% include "patients/clinician/_modules/_module_placeholder.html" with message="La frise chronologique s'agrégera avec les futurs modules (admissions, consultations, observations…)." %}
-        </div>
-      </div>
+      {% endif %}
     </section>
 
-    {# ============ MODULES ACTUELS ============ #}
     {% if acces_complet %}
       <section id="contact" class="dossier-section">
         {% include "patients/clinician/_modules/_module_contact.html" %}
       </section>
-
       <section id="medecin_referent" class="dossier-section">
         {% include "patients/clinician/_modules/_module_medecin_referent.html" %}
       </section>
-
       <section id="document" class="dossier-section">
         {% include "patients/clinician/_modules/_module_document.html" %}
       </section>
+      <section id="admission" class="dossier-section">
+        {% include "patients/clinician/_modules/_module_admission.html" %}
+      </section>
+      <section id="consultation" class="dossier-section">
+        {% include "patients/clinician/_modules/_module_consultation.html" %}
+      </section>
+      <section id="observation" class="dossier-section">
+        {% include "patients/clinician/_modules/_module_observation.html" %}
+      </section>
+      <section id="evolution" class="dossier-section">
+        {% include "patients/clinician/_modules/_module_evolution.html" %}
+      </section>
     {% endif %}
-
-    {# ============ PLACEHOLDER POUR FUTURS MODULES ============ #}
-    <section id="admission" class="dossier-section">
-      {% include "patients/clinician/_modules/_module_admission.html" %}
-    </section>
-    
-    <section id="consultation" class="dossier-section">
-      {% include "patients/clinician/_modules/_module_consultation.html" %}
-    </section>
-    
-    <section id="observation" class="dossier-section">
-      {% include "patients/clinician/_modules/_module_observation.html" %}
-    </section>
-    
-    <section id="evolution" class="dossier-section">
-      {% include "patients/clinician/_modules/_module_evolution.html" %}
-    </section>
-    
-    <section id="traitement" class="dossier-section d-none">
-      {% include "patients/clinician/_modules/_module_traitement.html" %}
-    </section>
 
   </main>
 </div>
 
-{# ================= BOUTON HAMBURGER MOBILE ================= #}
-<button class="dossier-mobile-toggle d-lg-none" id="dossierMobileToggle" aria-label="Menu">
+{# FAB mobile menu #}
+<button type="button" class="dossier-mobile-toggle d-lg-none" id="dossierMobileToggle" aria-label="Menu modules">
   <i class="bi bi-list"></i>
 </button>
+<div class="dossier-sidebar-backdrop d-lg-none" id="dossierSidebarBackdrop"></div>
 
 {% endblock %}
+

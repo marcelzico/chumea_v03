@@ -1,81 +1,128 @@
 {% extends "observations/base_observation.html" %}
 
-{% block title %}{{ titre|default:"Nouvelle observation" }}{% endblock %}
+{% block title %}Nouvelle observation — {{ patient.nom_complet }}{% endblock %}
 
 {% block observation_content %}
-<div class="container py-3" style="max-width: 720px;">
-
-  <nav aria-label="breadcrumb" class="mb-2">
-    <ol class="breadcrumb mb-0 small">
-      {% if patient %}
-        <li class="breadcrumb-item">
-          <a href="{% url 'patients_clinician:dossier' patient.pk %}">{{ patient }}</a>
-        </li>
-      {% endif %}
-      <li class="breadcrumb-item active">Nouvelle observation</li>
-    </ol>
-  </nav>
-
-  <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-4">
-    <div>
-      <h1 class="page-title mb-1">{{ titre|default:"Nouvelle observation" }}</h1>
-      {% if patient %}
-        <p class="text-muted small mb-0">Patient : <strong>{{ patient }}</strong></p>
-      {% endif %}
-    </div>
-    {% if patient %}
-      <a href="{% url 'patients_clinician:dossier' patient.pk %}" class="btn btn-outline-secondary btn-sm">
-        <i class="bi bi-arrow-left"></i><span class="d-none d-sm-inline"> Dossier</span>
-      </a>
-    {% else %}
-      <a href="javascript:history.back()" class="btn btn-outline-secondary btn-sm">
-        <i class="bi bi-arrow-left"></i><span class="d-none d-sm-inline"> Retour</span>
-      </a>
-    {% endif %}
+<div class="container py-4">
+  <div class="mb-3">
+    <a href="{% url 'patients_clinician:dossier' patient.pk %}"
+       class="btn btn-sm btn-outline-secondary">
+      <i class="bi bi-arrow-left"></i> Retour au dossier
+    </a>
   </div>
 
-  <form method="post" novalidate>
-    {% csrf_token %}
-    {% if form.non_field_errors %}
-      <div class="alert alert-danger">{{ form.non_field_errors }}</div>
-    {% endif %}
+  <h1 class="h4 mb-3">Nouvelle observation</h1>
 
-    <div class="card mb-3">
-      <div class="card-header fw-semibold">
-        <i class="bi bi-clipboard2-pulse me-1"></i> Paramètres de l'observation
+  <div class="alert alert-light border mb-3">
+    <strong>Patient :</strong> {{ patient.nom_complet }}
+    <span class="badge bg-secondary ms-2">{{ patient.numero_patient }}</span>
+  </div>
+
+  {% if visite_en_cours or admission_active %}
+    <div class="alert alert-info">
+      <i class="bi bi-info-circle"></i>
+      <strong>Contexte détecté automatiquement :</strong>
+      <ul class="mb-0 mt-2">
+        {% if visite_en_cours %}
+          <li>Visite en cours — {{ visite_en_cours.date|date:"d/m/Y" }}
+              ({{ visite_en_cours.service.nom }})</li>
+        {% endif %}
+        {% if admission_active %}
+          <li>Admission active {{ admission_active.numero_admission }}
+              — {{ admission_active.service.nom|default:"—" }}</li>
+        {% endif %}
+      </ul>
+      <div class="small text-muted mt-1">
+        L'observation sera rattachée à ce contexte (modifiable ci-dessous).
       </div>
-      <div class="card-body">
-        <div class="row g-3">
-          {% for field in form %}
-            <div class="col-12 {% if field.name != 'conclusion' %}col-md-6{% endif %}">
-              <label class="form-label" for="{{ field.id_for_label }}">
-                {{ field.label }}{% if field.field.required %} <span class="text-danger">*</span>{% endif %}
-              </label>
-              {{ field }}
-              {% if field.help_text %}<div class="form-text">{{ field.help_text }}</div>{% endif %}
-              {% if field.errors %}<div class="invalid-feedback d-block">{{ field.errors }}</div>{% endif %}
+    </div>
+  {% endif %}
+
+  {% if not templates_disponibles %}
+    <div class="alert alert-warning">
+      <i class="bi bi-exclamation-triangle"></i>
+      Aucun template d'observation actif n'est disponible pour vos services.
+      Contactez l'administrateur pour qu'il crée un template.
+    </div>
+  {% else %}
+    <form method="post" novalidate>
+      {% csrf_token %}
+
+      <div class="card mb-3">
+        <div class="card-header">Configuration</div>
+        <div class="card-body">
+          <div class="row g-3">
+            <div class="col-12">
+              <label class="form-label">Template *</label>
+              {{ form.template }}
+              <div class="form-text">
+                Seuls les templates actifs de vos services sont proposés.
+              </div>
             </div>
-          {% endfor %}
+            <div class="col-12 col-md-6">
+              <label class="form-label">Type d'observation</label>
+              {{ form.type_observation }}
+            </div>
+            <div class="col-12 col-md-6">
+              <label class="form-label">Date et heure</label>
+              {{ form.date_heure }}
+            </div>
+
+            {# Contexte visite / admission — pré-rempli #}
+            <div class="col-12 col-md-6">
+              <label class="form-label">Visite (optionnel)</label>
+              <select name="visite" class="form-select">
+                <option value="">— Aucune —</option>
+                {% if visite_en_cours %}
+                  <option value="{{ visite_en_cours.pk }}" selected>
+                    Visite du {{ visite_en_cours.date|date:"d/m/Y" }}
+                    — {{ visite_en_cours.service.nom }}
+                  </option>
+                {% endif %}
+              </select>
+              <div class="form-text">
+                {% if not visite_en_cours %}
+                  Aucune visite en cours détectée.
+                {% endif %}
+              </div>
+            </div>
+            <div class="col-12 col-md-6">
+              <label class="form-label">Admission (optionnel)</label>
+              <select name="admission" class="form-select">
+                <option value="">— Aucune —</option>
+                {% if admission_active %}
+                  <option value="{{ admission_active.pk }}" selected>
+                    {{ admission_active.numero_admission }}
+                    — {{ admission_active.service.nom|default:"—" }}
+                  </option>
+                {% endif %}
+              </select>
+              <div class="form-text">
+                {% if not admission_active %}
+                  Aucune admission active détectée.
+                {% endif %}
+              </div>
+            </div>
+
+            <div class="col-12">
+              <label class="form-label">Conclusion (optionnel)</label>
+              {{ form.conclusion }}
+              <div class="form-text">
+                La conclusion peut aussi être saisie après avoir rempli les signes.
+              </div>
+            </div>
+          </div>
         </div>
       </div>
-    </div>
 
-    <div class="d-flex flex-wrap gap-2">
-      <button type="submit" class="btn btn-primary">
-        <i class="bi bi-check-lg"></i> Créer et ouvrir
-      </button>
-      {% if patient %}
-        <a href="{% url 'patients_clinician:dossier' patient.pk %}" class="btn btn-outline-secondary">Annuler</a>
-      {% else %}
-        <a href="javascript:history.back()" class="btn btn-outline-secondary">Annuler</a>
-      {% endif %}
-    </div>
-  </form>
-
-  <div class="alert alert-light border mt-4 small mb-0">
-    Après création, la structure du template (appareils → temps → signes) est matérialisée.
-    Vous pourrez ensuite saisir les signes depuis la fiche détail.
-  </div>
+      <div class="d-flex gap-2">
+        <button type="submit" class="btn btn-primary">
+          Créer et saisir les signes
+        </button>
+        <a href="{% url 'patients_clinician:dossier' patient.pk %}"
+           class="btn btn-outline-secondary">Annuler</a>
+      </div>
+    </form>
+  {% endif %}
 </div>
 {% endblock %}
-

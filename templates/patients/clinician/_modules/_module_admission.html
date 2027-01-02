@@ -1,47 +1,51 @@
-{# _module_admission.html — à inclure dans dossier_clinique.html #}
-<div class="card">
-  <div class="card-header d-flex justify-content-between align-items-center">
-    <span><i class="bi bi-hospital"></i> Parcours / Admissions</span>
-    <div class="d-flex gap-1">
-      <a href="{% url 'parcours_clinician:atu_create' patient.pk %}"
-         class="btn btn-sm btn-outline-primary">+ ATU</a>
-      <a href="{% url 'parcours_clinician:admission_create' patient.pk %}"
-         class="btn btn-sm btn-primary">+ Admission</a>
-    </div>
+<div class="card border-0 shadow-sm">
+  <div class="card-header bg-transparent d-flex flex-wrap justify-content-between align-items-center gap-2 py-2">
+    <span class="fw-semibold"><i class="bi bi-hospital me-1"></i> Admissions</span>
   </div>
-  <div class="card-body">
-    {% if admissions_patient %}
-      <div class="list-group list-group-flush">
+
+  <div class="table-responsive d-none d-md-block">
+    <table class="table table-hover align-middle mb-0">
+      <thead class="table-light">
+        <tr>
+          <th>Date</th>
+          <th>Service</th>
+          <th>Unité / Lit</th>
+          <th>Statut</th>
+        </tr>
+      </thead>
+      <tbody>
         {% for a in admissions_patient %}
-          <a href="{% url 'parcours_clinician:admission_detail' a.pk %}"
-             class="list-group-item list-group-item-action px-0">
-            <div class="d-flex justify-content-between align-items-start">
-              <div>
-                <strong>{{ a.numero_admission }}</strong>
-                <span class="badge bg-secondary">{{ a.date_heure_admission|date:"d/m/Y" }}</span>
-                <div class="small text-muted">
-                  {{ a.service.nom|default:"—" }}
-                  {% if a.unite %} · {{ a.unite.nom }}{% endif %}
-                  {% if a.lit %} · Lit {{ a.lit.numero }}{% endif %}
-                </div>
-              </div>
-              <div>
-                {% if a.statut == 'valide' %}
-                  <span class="badge bg-success">Validé</span>
-                {% elif a.statut == 'en_attente' %}
-                  <span class="badge bg-warning text-dark">En attente</span>
-                {% elif a.statut == 'annule' %}
-                  <span class="badge bg-danger">Annulé</span>
-                {% else %}
-                  <span class="badge bg-secondary">Brouillon</span>
-                {% endif %}
-              </div>
-            </div>
-          </a>
+        <tr>
+          <td class="small">{{ a.date_heure_admission|date:"d/m/Y H:i" }}</td>
+          <td>{{ a.service.nom|default:"—" }}</td>
+          <td class="small text-muted">
+            {{ a.unite|default:"" }}
+            {% if a.lit %} · Lit {{ a.lit }}{% endif %}
+          </td>
+          <td>
+            <span class="badge bg-secondary">{{ a.get_statut_display|default:a.statut|default:"—" }}</span>
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="4" class="text-center text-muted py-4">Aucune admission.</td></tr>
         {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <div class="d-md-none">
+    {% for a in admissions_patient %}
+    <div class="border-bottom p-3">
+      <div class="fw-semibold">{{ a.service.nom|default:"Admission" }}</div>
+      <div class="small text-muted">{{ a.date_heure_admission|date:"d/m/Y H:i" }}</div>
+      <div class="small mt-1">
+        {{ a.unite|default:"" }}{% if a.lit %} · Lit {{ a.lit }}{% endif %}
+        <span class="badge bg-secondary ms-1">{{ a.get_statut_display|default:a.statut }}</span>
       </div>
-    {% else %}
-      <p class="text-muted mb-0">Aucune admission pour ce patient.</p>
-    {% endif %}
+    </div>
+    {% empty %}
+    <div class="p-4 text-center text-muted">Aucune admission.</div>
+    {% endfor %}
   </div>
 </div>
+

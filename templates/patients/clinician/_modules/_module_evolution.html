@@ -1,40 +1,69 @@
 <div class="card">
   <div class="card-header d-flex justify-content-between align-items-center">
     <span><i class="bi bi-graph-up"></i> Évolutions</span>
-    {% if hospitalisation_active %}
-      <a href="{% url 'evolutions_clinician:template_create' hospitalisation_active.pk %}"
-         class="btn btn-sm btn-outline-primary">+ Créer template</a>
-    {% endif %}
+    <div class="d-flex gap-1">
+      {% if hospitalisation_active %}
+        <a href="{% url 'evolutions_clinician:template_create' hospitalisation_active.pk %}"
+           class="btn btn-sm btn-outline-primary">+ Créer template</a>
+      {% endif %}
+    </div>
   </div>
   <div class="card-body">
+
+    {# ---- Templates du patient (personnalisables) ---- #}
+    {% if evolution_templates_patient %}
+      <div class="mb-3">
+        <div class="small text-muted text-uppercase mb-2">Templates du patient</div>
+        <div class="list-group list-group-flush">
+          {% for t in evolution_templates_patient %}
+            <a href="{% url 'evolutions_clinician:template_detail' t.pk %}"
+               class="list-group-item list-group-item-action px-0">
+              <div class="d-flex justify-content-between align-items-center">
+                <div>
+                  <strong>{{ t.nom }}</strong>
+                  {% if t.hospitalisation %}
+                    <div class="small text-muted">
+                      Hosp. du {{ t.hospitalisation.date_heure_entree|date:"d/m/Y" }}
+                    </div>
+                  {% endif %}
+                </div>
+                <i class="bi bi-chevron-right"></i>
+              </div>
+            </a>
+          {% endfor %}
+        </div>
+      </div>
+    {% endif %}
+
+    {# ---- Instances récentes ---- #}
     {% if evolutions_patient %}
-      <div class="list-group list-group-flush">
-        {% for e in evolutions_patient %}
-          <a href="{% url 'evolutions_clinician:instance_detail' e.pk %}"
-             class="list-group-item list-group-item-action px-0">
-            <div class="d-flex justify-content-between align-items-start">
-              <div>
-                <strong>{{ e.template.nom }}</strong>
-                <div class="small text-muted">
-                  {{ e.date_heure|date:"d/m/Y H:i" }}
+      <div>
+        <div class="small text-muted text-uppercase mb-2">Évolutions récentes</div>
+        <div class="list-group list-group-flush">
+          {% for e in evolutions_patient %}
+            <a href="{% url 'evolutions_clinician:instance_detail' e.pk %}"
+               class="list-group-item list-group-item-action px-0">
+              <div class="d-flex justify-content-between align-items-start">
+                <div>
+                  <strong>{{ e.template.nom }}</strong>
+                  <div class="small text-muted">
+                    {{ e.date_heure|date:"d/m/Y H:i" }}
+                  </div>
+                </div>
+                <div>
+                  {% include "evolutions/_partials/_statut_validation_badge.html" with statut=e.statut_validation %}
                 </div>
               </div>
-              <div>
-                {% if e.statut_validation == 'valide' %}
-                  <span class="badge bg-success">Validée</span>
-                {% elif e.statut_validation == 'en_attente' %}
-                  <span class="badge bg-warning text-dark">En attente</span>
-                {% else %}
-                  <span class="badge bg-secondary">{{ e.statut_validation|default:"—" }}</span>
-                {% endif %}
-              </div>
-            </div>
-          </a>
-        {% endfor %}
+            </a>
+          {% endfor %}
+        </div>
       </div>
-    {% else %}
-      <p class="text-muted mb-0">Aucune évolution pour ce patient.</p>
+    {% elif not evolution_templates_patient %}
+      <p class="text-muted mb-0">
+        Aucune évolution. Créez un template à partir de l'hospitalisation.
+      </p>
     {% endif %}
   </div>
 </div>
+
 

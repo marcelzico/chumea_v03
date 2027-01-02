@@ -5,7 +5,7 @@ Vues clinicien — observation initiale et saisie des signes.
 
 from django.contrib import messages
 from django.core.exceptions import PermissionDenied
-from django.shortcuts import get_object_or_404, redirect
+from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.views import View
 from django.views.generic import CreateView, UpdateView, DetailView
@@ -30,56 +30,137 @@ from observations.services import (
     creer_observation_instance,
     materialiser_observation,
 )
+from observations.views.saisie import SaisieObservationView
 
 
 class ObservationInstanceClinicianCreateView(
-    ClinicianRequiredMixin, ClinicianPatientContextMixin, CreateView,
+    ClinicianRequiredMixin, ClinicianPatientContextMixin, View,
 ):
-    model = ObservationInstance
-    form_class = ObservationInstanceClinicianForm
+    """
+    Création d'une observation initiale depuis le dossier patient.
+
+    Contexte automatique :
+    - Si le patient a une visite `en_cours` dans un service de l'utilisateur
+      → injectée dans `visite`
+    - Si le patient a une admission `valide` active dans un service de
+      l'utilisateur → injectée dans `admission`
+    - Le médecin peut override (choisir explicitement une autre visite/admission)
+      via le formulaire.
+
+    Flux :
+    - GET  : affiche le formulaire (choix du template)
+    - POST : crée l'instance, matérialise, redirige vers `instance_saisie`
+    """
     template_name = 'observations/clinician/instance_form.html'
 
     def dispatch(self, request, *args, **kwargs):
         patient = get_object_or_404(Patient, pk=kwargs['patient_pk'])
         if not patient_acces_clinique_complet(request.user, patient):
             raise PermissionDenied
+        self.patient = patient
         return super().dispatch(request, *args, **kwargs)
 
-    def get_form_kwargs(self):
-        kwargs = super().get_form_kwargs()
-        kwargs['user'] = self.request.user
-        return kwargs
+    def get(self, request, *args, **kwargs):
+        from permissions.services import get_user_services
+        from observations.models import ObservationTemplate
+        from observations.forms.clinician import ObservationInstanceClinicianForm
 
-    def form_valid(self, form):
-        user = self.request.user
+        services = get_user_services(request.user)
+
+        # Templates actifs du service de l'utilisateur
+        templates = ObservationTemplate.objects.filter(
+            is_deleted=False, est_actif=True,
+            service__in=services,
+        ).select_related('service').order_by('service__nom', 'nom')
+
+        # Visite en cours du patient (dans un service de l'utilisateur)
+        from consultations.models import Visite
+        visite_en_cours = Visite.objects.filter(
+            patient=self.patient,
+            statut='en_cours',
+            service__in=services,
+            is_deleted=False,
+        ).select_related('service').first()
+
+        # Admission active du patient (validée) dans un service de l'utilisateur
+        from parcours.models import Admission
+        admission_active = Admission.objects.filter(
+            patient=self.patient,
+            statut='valide',
+            service__in=services,
+            is_deleted=False,
+        ).select_related('service').first()
+
+        form = ObservationInstanceClinicianForm(user=request.user)
+        return render(request, self.template_name, {
+            'patient': self.patient,
+            'form': form,
+            'templates_disponibles': templates,
+            'visite_en_cours': visite_en_cours,
+            'admission_active': admission_active,
+            'titre': "Nouvelle observation",
+        })
+
+    def post(self, request, *args, **kwargs):
+        from observations.services import creer_observation_instance
+        from observations.models import ObservationTemplate
+        from observations.forms.clinician import ObservationInstanceClinicianForm
+
+        form = ObservationInstanceClinicianForm(request.POST, user=request.user)
+        if not form.is_valid():
+            return render(request, self.template_name, {
+                'patient': self.patient,
+                'form': form,
+                'titre': "Nouvelle observation",
+            })
+
+        user = request.user
         statut_validation = 'en_attente' if user.is_under_supervision() else 'valide'
+
+        # Contexte : visite / admission
+        visite_id = request.POST.get('visite')
+        admission_id = request.POST.get('admission')
+        visite = None
+        admission = None
+        if visite_id:
+            from consultations.models import Visite
+            visite = Visite.objects.filter(pk=visite_id, patient=self.patient).first()
+        if admission_id:
+            from parcours.models import Admission
+            admission = Admission.objects.filter(pk=admission_id, patient=self.patient).first()
+
         instance = creer_observation_instance(
             patient=self.patient,
             template=form.cleaned_data['template'],
             cree_par=user,
+            visite=visite,
+            admission=admission,
             type_observation=form.cleaned_data.get('type_observation', 'consultation'),
             statut_validation=statut_validation,
         )
-        # Mettre à jour les champs restants
+        # Mise à jour des champs restants
         for field in ('date_heure', 'statut', 'conclusion'):
-            if field in form.cleaned_data:
+            if field in form.cleaned_data and form.cleaned_data[field]:
                 setattr(instance, field, form.cleaned_data[field])
         instance.save()
 
         log_evenement(
-            request=self.request,
+            request=request,
             action=ACTION_OBSERVATION_CREE,
             categorie=CATEGORIE_OBSERVATION,
             cible=instance,
+            metadata={
+                'template': instance.template.nom,
+                'visite': str(visite.pk) if visite else None,
+                'admission': str(admission.pk) if admission else None,
+            },
         )
-        messages.success(self.request, "Observation créée.")
-        self.object = instance
-        return redirect('observations_clinician:instance_detail', pk=instance.pk)
-
-    def get_context_data(self, **kwargs):
-        ctx = super().get_context_data(**kwargs)
-        ctx['titre'] = "Nouvelle observation"
-        return ctx
+        messages.success(
+            request,
+            "Observation créée. Vous pouvez maintenant saisir les signes.",
+        )
+        # ⚠️ Redirection DIRECTE vers la page de saisie (flux B demandé)
+        return redirect('observations_clinician:instance_saisie', pk=instance.pk)
 
 
 class ObservationInstanceClinicianDetailView(ClinicianRequiredMixin, DetailView):
@@ -139,10 +220,6 @@ class ObservationInstanceClinicianRejeterView(ClinicianRequiredMixin, View):
         )
         messages.success(request, "Observation rejetée.")
         return redirect('observations_clinician:instance_detail', pk=instance.pk)
-
-
-
-from observations.views.saisie import SaisieObservationView
 
 
 class ObservationInstanceClinicianSaisieView(SaisieObservationView):

@@ -14,7 +14,7 @@ from parcours.models import (
     EpisodeATU, Admission, Hospitalisation, MouvementPatient, Sortie, Deces,
 )
 from parcours import constants
-
+from consultations.models import Visite
 
 # =============================================================================
 # Épisode ATU
@@ -70,7 +70,7 @@ class AdmissionAdministratorForm(forms.ModelForm):
         ).order_by('nom', 'prenom')
         self.fields['visite'].queryset = Visite.objects.filter(
             is_deleted=False,
-        ).order_by('-date_heure') if 'is_deleted' in [f.name for f in Visite._meta.get_fields()] \
+        ).order_by('-date') if 'is_deleted' in [f.name for f in Visite._meta.get_fields()] \
             else Visite.objects.all().order_by('-id')[:50]
         self.fields['episode_atu'].queryset = EpisodeATU.objects.filter(
             is_deleted=False, statut_episode='en_cours',

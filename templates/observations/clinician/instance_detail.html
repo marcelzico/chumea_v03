@@ -45,6 +45,10 @@
         </a>
       {% endif %}
       {% if peut_valider and instance.statut_validation == 'en_attente' %}
+        <a href="{% url 'observations_clinician:instance_saisie' instance.pk %}"
+          class="btn btn-sm btn-primary">
+          <i class="bi bi-pencil"></i> Saisir les signes
+        </a>
         <form method="post" action="{% url 'observations_clinician:instance_valider' instance.pk %}" class="d-inline">
           {% csrf_token %}
           <button type="submit" class="btn btn-success btn-sm"

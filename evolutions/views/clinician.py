@@ -37,6 +37,22 @@ from evolutions.forms.clinician import (
 )
 
 
+from evolutions.forms.administrator import (
+    EvolutionAppareilTemplateForm,
+    EvolutionTempsTemplateForm,
+    EvolutionSigneCocherTemplateForm,
+    EvolutionSigneCompleterTemplateForm,
+)
+from evolutions.models import (
+    EvolutionAppareilTemplate,
+    EvolutionTempsTemplate,
+    EvolutionSigneCocherTemplate,
+    EvolutionSigneCompleterTemplate,
+)
+from observations.constants import APPAREIL_CHOICES, TEMPS_CHOICES
+
+
+
 class EvolutionInstanceClinicianCreateView(
     ClinicianRequiredMixin, ClinicianPatientContextMixin, CreateView,
 ):
@@ -217,6 +233,8 @@ class EvolutionTemplateCreateFromGabaritView(ClinicianRequiredMixin, View):
     def post(self, request, hospitalisation_pk):
         from parcours.models import Hospitalisation
         from observations.models import GabaritTemplate
+        from evolutions.services import creer_evolution_instance_from_template
+
         hospitalisation = get_object_or_404(Hospitalisation, pk=hospitalisation_pk)
         if not user_can_creer_template_evolution(request.user, hospitalisation):
             raise PermissionDenied
@@ -224,12 +242,24 @@ class EvolutionTemplateCreateFromGabaritView(ClinicianRequiredMixin, View):
         gabarit = None
         if gabarit_pk:
             gabarit = get_object_or_404(GabaritTemplate, pk=gabarit_pk, is_deleted=False)
+
+        # Créer le template
         template = creer_template_evolution_depuis_gabarit(
             hospitalisation=hospitalisation, gabarit=gabarit,
         )
         messages.success(request, f"Template d'évolution « {template.nom} » créé.")
-        return redirect('evolutions_clinician:instance_create_hosp',
-                        hospitalisation_pk=hospitalisation.pk)
+
+        # ⚠️ Créer automatiquement une instance J0
+        statut = 'en_attente' if request.user.is_under_supervision() else 'valide'
+        instance = creer_evolution_instance_from_template(
+            template=template,
+            cree_par=request.user,
+            hospitalisation=hospitalisation,
+            statut_validation=statut,
+        )
+        messages.success(request, "Une première évolution (J0) a été créée. Saisissez-la maintenant.")
+        return redirect('evolutions_clinician:instance_saisie', pk=instance.pk)
+
 
 class EvolutionInstanceClinicianListView(ClinicianRequiredMixin, ListView):
     """Liste des évolutions accessibles à l'utilisateur (via services)."""
@@ -265,4 +295,191 @@ class EvolutionTemplateClinicianListView(ClinicianRequiredMixin, ListView):
             Q(hospitalisation__admission__service__in=services)
             | Q(patient__admissions__service__in=services)
         ).select_related('patient', 'hospitalisation').distinct().order_by('-updated_at')
+
+
+
+# =============================================================================
+# Personnalisation du template par le médecin
+# =============================================================================
+class EvolutionTemplateClinicianDetailView(ClinicianRequiredMixin, DetailView):
+    """
+    Vue de personnalisation du template d'évolution pour le médecin.
+
+    Le médecin voit la structure du template (appareils/temps/signes) et
+    peut :
+    - ajouter un appareil
+    - supprimer un appareil
+    - ajouter un temps dans un appareil
+    - supprimer un temps
+    - ajouter un signe (à cocher / à compléter) dans un temps
+    - supprimer un signe
+
+    Toutes les opérations sont journalisées et limitées aux médecins
+    ayant accès au patient.
+    """
+    model = EvolutionTemplate
+    template_name = 'evolutions/clinician/template_detail.html'
+    context_object_name = 'template'
+
+    def get_object(self, queryset=None):
+        template = get_object_or_404(EvolutionTemplate, pk=self.kwargs['pk'])
+        from patients.permissions import patient_acces_clinique_complet
+        if not patient_acces_clinique_complet(self.request.user, template.patient):
+            raise PermissionDenied
+        return template
+
+    def get_context_data(self, **kwargs):
+        ctx = super().get_context_data(**kwargs)
+        ctx['appareils'] = self.object.appareils.filter(
+            is_deleted=False,
+        ).prefetch_related(
+            'temps__signes_cocher', 'temps__signes_completer',
+        ).order_by('ordre')
+        ctx['appareils_choices'] = APPAREIL_CHOICES
+        ctx['temps_choices'] = TEMPS_CHOICES
+        return ctx
+
+
+class EvolutionAppareilClinicianAddView(ClinicianRequiredMixin, View):
+    def post(self, request, template_pk):
+        template = get_object_or_404(EvolutionTemplate, pk=template_pk)
+        from patients.permissions import patient_acces_clinique_complet
+        if not patient_acces_clinique_complet(request.user, template.patient):
+            raise PermissionDenied
+        form = EvolutionAppareilTemplateForm(request.POST)
+        if form.is_valid():
+            app = form.save(commit=False)
+            app.template = template
+            app.save()
+            messages.success(request, "Appareil ajouté.")
+        return redirect('evolutions_clinician:template_detail', pk=template.pk)
+
+
+class EvolutionAppareilClinicianDeleteView(ClinicianRequiredMixin, View):
+    def post(self, request, pk):
+        app = get_object_or_404(EvolutionAppareilTemplate, pk=pk)
+        template = app.template
+        from patients.permissions import patient_acces_clinique_complet
+        if not patient_acces_clinique_complet(request.user, template.patient):
+            raise PermissionDenied
+        app.is_deleted = True
+        app.save(update_fields=['is_deleted', 'updated_at'])
+        messages.success(request, "Appareil supprimé.")
+        return redirect('evolutions_clinician:template_detail', pk=template.pk)
+
+
+class EvolutionTempsClinicianAddView(ClinicianRequiredMixin, View):
+    def post(self, request, appareil_pk):
+        appareil = get_object_or_404(EvolutionAppareilTemplate, pk=appareil_pk)
+        template = appareil.template
+        from patients.permissions import patient_acces_clinique_complet
+        if not patient_acces_clinique_complet(request.user, template.patient):
+            raise PermissionDenied
+        form = EvolutionTempsTemplateForm(request.POST)
+        if form.is_valid():
+            t = form.save(commit=False)
+            t.appareil_template = appareil
+            t.save()
+            messages.success(request, "Temps ajouté.")
+        return redirect('evolutions_clinician:template_detail', pk=template.pk)
+
+
+class EvolutionTempsClinicianDeleteView(ClinicianRequiredMixin, View):
+    def post(self, request, pk):
+        t = get_object_or_404(EvolutionTempsTemplate, pk=pk)
+        template = t.appareil_template.template
+        from patients.permissions import patient_acces_clinique_complet
+        if not patient_acces_clinique_complet(request.user, template.patient):
+            raise PermissionDenied
+        t.is_deleted = True
+        t.save(update_fields=['is_deleted', 'updated_at'])
+        messages.success(request, "Temps supprimé.")
+        return redirect('evolutions_clinician:template_detail', pk=template.pk)
+
+
+class EvolutionSigneCocherClinicianAddView(ClinicianRequiredMixin, View):
+    def post(self, request, temps_pk):
+        temps = get_object_or_404(EvolutionTempsTemplate, pk=temps_pk)
+        template = temps.appareil_template.template
+        from patients.permissions import patient_acces_clinique_complet
+        if not patient_acces_clinique_complet(request.user, template.patient):
+            raise PermissionDenied
+        form = EvolutionSigneCocherTemplateForm(request.POST)
+        if form.is_valid():
+            s = form.save(commit=False)
+            s.temps_template = temps
+            s.save()
+            messages.success(request, "Signe à cocher ajouté.")
+        return redirect('evolutions_clinician:template_detail', pk=template.pk)
+
+
+class EvolutionSigneCompleterClinicianAddView(ClinicianRequiredMixin, View):
+    def post(self, request, temps_pk):
+        temps = get_object_or_404(EvolutionTempsTemplate, pk=temps_pk)
+        template = temps.appareil_template.template
+        from patients.permissions import patient_acces_clinique_complet
+        if not patient_acces_clinique_complet(request.user, template.patient):
+            raise PermissionDenied
+        form = EvolutionSigneCompleterTemplateForm(request.POST)
+        if form.is_valid():
+            s = form.save(commit=False)
+            s.temps_template = temps
+            s.save()
+            messages.success(request, "Signe à compléter ajouté.")
+        return redirect('evolutions_clinician:template_detail', pk=template.pk)
+
+
+class EvolutionSigneClinicianDeleteView(ClinicianRequiredMixin, View):
+    def post(self, request, kind, pk):
+        if kind == 'cocher':
+            s = get_object_or_404(EvolutionSigneCocherTemplate, pk=pk)
+            template = s.temps_template.appareil_template.template
+        else:
+            s = get_object_or_404(EvolutionSigneCompleterTemplate, pk=pk)
+            template = s.temps_template.appareil_template.template
+        from patients.permissions import patient_acces_clinique_complet
+        if not patient_acces_clinique_complet(request.user, template.patient):
+            raise PermissionDenied
+        s.is_deleted = True
+        s.save(update_fields=['is_deleted', 'updated_at'])
+        messages.success(request, "Signe supprimé.")
+        return redirect('evolutions_clinician:template_detail', pk=template.pk)
+
+
+
+class EvolutionInstanceClinicianCreateFromTemplateView(ClinicianRequiredMixin, View):
+    """
+    Crée une nouvelle EvolutionInstance quotidienne à partir du template
+    déjà existant pour une hospitalisation.
+
+    Flux : depuis la page `template_detail`, cliquer « Nouvelle évolution ».
+    Le template est déjà choisi → pas de formulaire, création directe.
+    """
+
+    def post(self, request, template_pk):
+        from evolutions.services import creer_evolution_instance_from_template
+        template = get_object_or_404(EvolutionTemplate, pk=template_pk)
+        from patients.permissions import patient_acces_clinique_complet
+        if not patient_acces_clinique_complet(request.user, template.patient):
+            raise PermissionDenied
+
+        statut = 'en_attente' if request.user.is_under_supervision() else 'valide'
+        instance = creer_evolution_instance_from_template(
+            template=template,
+            cree_par=request.user,
+            hospitalisation=template.hospitalisation,
+            statut_validation=statut,
+        )
+        log_evenement(
+            request=request,
+            action=ACTION_EVOLUTION_CREE,
+            categorie=CATEGORIE_EVOLUTION,
+            cible=instance,
+            metadata={'template': template.nom, 'quotidien': True},
+        )
+        messages.success(
+            request,
+            "Nouvelle évolution créée. Saisissez les signes.",
+        )
+        return redirect('evolutions_clinician:instance_saisie', pk=instance.pk)
 

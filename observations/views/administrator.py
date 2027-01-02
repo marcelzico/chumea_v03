@@ -10,7 +10,7 @@ Trois familles :
 
 from django.contrib import messages
 from django.db.models import Q
-from django.shortcuts import get_object_or_404, redirect
+from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse, reverse_lazy
 from django.views import View
 from django.views.generic import (
@@ -67,27 +67,72 @@ class ObservationTemplateAdministratorListView(AdministratorRequiredMixin, ListV
         return ctx
 
 
-class ObservationTemplateAdministratorCreateView(AdministratorRequiredMixin, CreateView):
-    model = ObservationTemplate
-    form_class = ObservationTemplateForm
-    template_name = 'observations/administrator/template_form.html'
-    success_url = reverse_lazy('observations_admin:template_list')
+class ObservationTemplateAdministratorCreateView(AdministratorRequiredMixin, View):
+    """
+    GET  : formulaire — choisir service + gabarit source (optionnel) + nom
+    POST : crée le template (copie du gabarit si fourni)
+    """
+    template_name = 'observations/administrator/template_create.html'
 
-    def form_valid(self, form):
-        response = super().form_valid(form)
+    def get(self, request):
+        from etablissements.models import Service
+        from observations.models import GabaritTemplate
+        services = Service.objects.filter(is_deleted=False).order_by('nom')
+        gabarits = GabaritTemplate.objects.filter(
+            is_deleted=False, est_actif=True,
+        ).order_by('categorie', 'nom')
+        return render(request, self.template_name, {
+            'services': services,
+            'gabarits': gabarits,
+        })
+
+    def post(self, request):
+        from etablissements.models import Service
+        from observations.models import GabaritTemplate
+        from observations.services import creer_observation_template_depuis_gabarit
+
+        service_id = request.POST.get('service')
+        gabarit_id = request.POST.get('gabarit')
+        nom = (request.POST.get('nom') or '').strip()
+        categorie = (request.POST.get('categorie') or '').strip() or None
+
+        if not service_id:
+            messages.error(request, "Le service est obligatoire.")
+            return redirect('observations_admin:template_create')
+
+        try:
+            service = Service.objects.get(pk=service_id, is_deleted=False)
+        except Service.DoesNotExist:
+            messages.error(request, "Service introuvable.")
+            return redirect('observations_admin:template_create')
+
+        gabarit = None
+        if gabarit_id:
+            gabarit = GabaritTemplate.objects.filter(pk=gabarit_id, is_deleted=False).first()
+
+        template = creer_observation_template_depuis_gabarit(
+            service=service,
+            gabarit=gabarit,
+            nom=nom or None,
+            categorie=categorie,
+        )
+
         log_evenement(
-            request=self.request,
+            request=request,
             action=ACTION_OBSERVATION_TEMPLATE_CREE,
             categorie=CATEGORIE_OBSERVATION,
-            cible=self.object,
+            cible=template,
+            metadata={
+                'gabarit_source': gabarit.nom if gabarit else None,
+                'service': service.nom,
+            },
         )
-        messages.success(self.request, "Template créé.")
-        return response
-
-    def get_context_data(self, **kwargs):
-        ctx = super().get_context_data(**kwargs)
-        ctx['titre'] = "Nouveau template"
-        return ctx
+        messages.success(
+            request,
+            f"Template « {template.nom} » créé pour {service.nom}"
+            + (f" (copié du gabarit « {gabarit.nom} »)." if gabarit else "."),
+        )
+        return redirect('observations_admin:template_detail', pk=template.pk)
 
 
 class ObservationTemplateAdministratorUpdateView(AdministratorRequiredMixin, UpdateView):

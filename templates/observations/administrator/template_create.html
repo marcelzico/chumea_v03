@@ -1,0 +1,89 @@
+{% extends "observations/base_observation.html" %}
+
+{% block title %}Nouveau template d'observation{% endblock %}
+
+{% block observation_content %}
+<div class="container py-4">
+  <div class="mb-3">
+    <a href="{% url 'observations_admin:template_list' %}"
+       class="btn btn-sm btn-outline-secondary">
+      <i class="bi bi-arrow-left"></i> Retour
+    </a>
+  </div>
+
+  <h1 class="h4 mb-3">Nouveau template d'observation</h1>
+
+  <div class="alert alert-info">
+    <i class="bi bi-info-circle"></i>
+    Le template sera créé pour un service. Vous pouvez partir d'un
+    <strong>gabarit</strong> (bibliothèque) comme base, puis le personnaliser.
+  </div>
+
+  <form method="post" novalidate>
+    {% csrf_token %}
+
+    <div class="card mb-3">
+      <div class="card-header">Service et gabarit source</div>
+      <div class="card-body">
+        <div class="row g-3">
+          <div class="col-12 col-md-6">
+            <label class="form-label">Service *</label>
+            <select name="service" class="form-select" required>
+              <option value="">— Choisir un service —</option>
+              {% for s in services %}
+                <option value="{{ s.pk }}">{{ s.nom }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="col-12 col-md-6">
+            <label class="form-label">Gabarit source</label>
+            <select name="gabarit" class="form-select">
+              <option value="">— Aucun gabarit (template vide) —</option>
+              {% for g in gabarits %}
+                <option value="{{ g.pk }}">
+                  [{{ g.get_categorie_display }}] {{ g.nom }}
+                  {% if g.est_par_defaut %}(par défaut){% endif %}
+                </option>
+              {% endfor %}
+            </select>
+            <div class="form-text">
+              Le template sera copié depuis le gabarit choisi.
+              Vous pourrez ensuite personnaliser la structure.
+            </div>
+          </div>
+          <div class="col-12 col-md-6">
+            <label class="form-label">Nom du template</label>
+            <input type="text" name="nom" class="form-control"
+                   placeholder="Ex. Observation initiale — Cardiologie">
+            <div class="form-text">
+              Si vide, un nom automatique sera généré.
+            </div>
+          </div>
+          <div class="col-12 col-md-6">
+            <label class="form-label">Catégorie</label>
+            <select name="categorie" class="form-select">
+              <option value="">— Héritée du gabarit / Général —</option>
+              <option value="cardiologie">Cardiologie</option>
+              <option value="pediatrie">Pédiatrie</option>
+              <option value="digestif">Digestif</option>
+              <option value="respiratoire">Respiratoire</option>
+              <option value="urgences">Urgences</option>
+              <option value="neonatologie">Néonatologie</option>
+              <option value="general">Général</option>
+            </select>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="d-flex gap-2">
+      <button type="submit" class="btn btn-primary">
+        Créer le template
+      </button>
+      <a href="{% url 'observations_admin:template_list' %}"
+         class="btn btn-outline-secondary">Annuler</a>
+    </div>
+  </form>
+</div>
+{% endblock %}
+

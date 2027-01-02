@@ -73,51 +73,104 @@ class DossierCliniquePatientView(ClinicianRequiredMixin, DetailView):
             raise PermissionDenied
         return patient
 
-def get_context_data(self, **kwargs):
-    ctx = super().get_context_data(**kwargs)
-    patient = self.object
-    ctx['acces_complet'] = patient_acces_clinique_complet(self.request.user, patient)
-    ctx['peut_modifier'] = patient_peut_etre_modifie(self.request.user, patient)
+    def get_context_data(self, **kwargs):
+        ctx = super().get_context_data(**kwargs)
+        patient = self.object
+        ctx['acces_complet'] = patient_acces_clinique_complet(self.request.user, patient)
+        ctx['peut_modifier'] = patient_peut_etre_modifie(self.request.user, patient)
+        ctx['onglet'] = (self.request.GET.get('onglet') or 'overview').strip()
 
-    if ctx['acces_complet']:
-        ctx['contacts'] = patient.contacts.filter(is_deleted=False)
-        ctx['documents'] = patient.documents.filter(is_deleted=False)
-        ctx['medecins_referents'] = patient.medecins_referents.filter(
-            actif=True, is_deleted=False,
-        )
-        # Admissions du patient
-        from parcours.models import Admission
-        ctx['admissions_patient'] = Admission.objects.filter(
-            patient=patient, is_deleted=False,
-        ).select_related('service', 'unite', 'lit').order_by('-date_heure_admission')[:10]
-
-        # ---- NOUVEAU : visites du patient ----
-        from consultations.models import Visite
-        ctx['visites_patient'] = Visite.objects.filter(
-            patient=patient, is_deleted=False,
-        ).select_related('service', 'id_medecin').order_by('-date', '-heure_debut')[:10]
-
-    
+        # Identité toujours disponible (Couche 1)
         ctx['identite'] = {
             'numero_patient': patient.numero_patient,
             'nom_complet': patient.nom_complet,
             'date_naissance': patient.date_naissance,
-            'age': patient.age,
-            'genre': patient.get_genre_display(),
+            'age': getattr(patient, 'age', None),
+            'genre': patient.get_genre_display() if hasattr(patient, 'get_genre_display') else patient.genre,
             'telephone': patient.telephone,
-            'adresse': patient.fokontany_affiche,
+            'adresse': getattr(patient, 'fokontany_affiche', '') or '',
         }
-        
-        from observations.models import ObservationInstance
-        ctx['observations_patient'] = ObservationInstance.objects.filter(
+
+        # Listes vides par défaut (accès identité seule)
+        ctx.setdefault('contacts', [])
+        ctx.setdefault('documents', [])
+        ctx.setdefault('medecins_referents', [])
+        ctx.setdefault('admissions_patient', [])
+        ctx.setdefault('visites_patient', [])
+        ctx.setdefault('observations_patient', [])
+        ctx.setdefault('evolutions_patient', [])
+        ctx.setdefault('hospitalisation_active', None)
+
+        if ctx['acces_complet']:
+            ctx['contacts'] = list(
+                patient.contacts.filter(is_deleted=False).order_by('-principal', 'nom')
+            )
+            ctx['documents'] = list(
+                patient.documents.filter(is_deleted=False).order_by('-created_at')[:30]
+            )
+            ctx['medecins_referents'] = list(
+                patient.medecins_referents.filter(actif=True, is_deleted=False)
+                .select_related('medecin')
+                .order_by('-date_debut')
+            )
+
+            from parcours.models import Admission
+            admissions = list(
+                Admission.objects.filter(patient=patient, is_deleted=False)
+                .select_related('service', 'unite', 'lit')
+                .order_by('-date_heure_admission')[:15]
+            )
+            ctx['admissions_patient'] = admissions
+
+            # Hospitalisation active (pour bouton créer template d'évolution)
+            ctx['hospitalisation_active'] = None
+            for a in admissions:
+                h = getattr(a, 'hospitalisation_active', None)
+                if h:
+                    ctx['hospitalisation_active'] = h
+                    break
+
+            from consultations.models import Visite
+            ctx['visites_patient'] = list(
+                Visite.objects.filter(patient=patient, is_deleted=False)
+                .select_related('service', 'id_medecin')
+                .order_by('-date', '-heure_debut')[:15]
+            )
+
+            from observations.models import ObservationInstance
+            ctx['observations_patient'] = list(
+                ObservationInstance.objects.filter(patient=patient, is_deleted=False)
+                .select_related('template__service')
+                .order_by('-date_heure')[:15]
+            )
+
+            from evolutions.models import EvolutionInstance
+            ctx['evolutions_patient'] = list(
+                EvolutionInstance.objects.filter(patient=patient, is_deleted=False)
+                .select_related('template')
+                .order_by('-date_heure')[:15]
+            )
+
+            # Compteurs pour la vue d'ensemble
+            ctx['stats'] = {
+                'contacts': len(ctx['contacts']),
+                'documents': len(ctx['documents']),
+                'admissions': len(admissions),
+                'visites': len(ctx['visites_patient']),
+                'observations': len(ctx['observations_patient']),
+                'evolutions': len(ctx['evolutions_patient']),
+            }
+        else:
+            ctx['stats'] = {
+                'contacts': 0, 'documents': 0, 'admissions': 0,
+                'visites': 0, 'observations': 0, 'evolutions': 0,
+            }
+
+        # Templates d'évolution du patient (via ses hospitalisations)
+        from evolutions.models import EvolutionTemplate
+        ctx['evolution_templates_patient'] = EvolutionTemplate.objects.filter(
             patient=patient, is_deleted=False,
-        ).select_related('template__service').order_by('-date_heure')[:10]
-        
-        # Évolutions du patient
-        from evolutions.models import EvolutionInstance
-        ctx['evolutions_patient'] = EvolutionInstance.objects.filter(
-            patient=patient, is_deleted=False,
-        ).select_related('template').order_by('-date_heure')[:10]
+        ).select_related('hospitalisation').order_by('-updated_at')[:5]
 
         # Hospitalisation active (pour le bouton « Créer template »)
         ctx['hospitalisation_active'] = None
@@ -126,7 +179,7 @@ def get_context_data(self, **kwargs):
             if h:
                 ctx['hospitalisation_active'] = h
                 break
-        
+    
         return ctx
 
 

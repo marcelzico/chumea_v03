@@ -4,31 +4,63 @@ Formulaires clinicien — PAS de champ `patient` (injecté depuis l'URL).
 """
 
 from django import forms
-
 from observations.models import (
     ObservationInstance,
-    ObservationTemplate,
+    ObservationSigneCocherInstance,
+    ObservationSigneCompleterInstance,
 )
-from observations.constants import (
-    TYPE_OBSERVATION_CHOICES,
-)
+from observations.constants import PRESENT_CHOICES
 
 
-class ObservationInstanceClinicianForm(forms.ModelForm):
-    """Création d'une observation initiale depuis le dossier patient."""
-    class Meta:
-        model = ObservationInstance
-        fields = ['template', 'date_heure', 'statut', 'conclusion', 'type_observation']
-        widgets = {
-            'template': forms.Select(attrs={'class': 'form-select'}),
-            'date_heure': forms.DateTimeInput(attrs={'type': 'datetime-local', 'class': 'form-control'}),
-            'statut': forms.Select(attrs={'class': 'form-select'}),
-            'conclusion': forms.Textarea(attrs={'rows': 3, 'class': 'form-control'}),
-            'type_observation': forms.Select(attrs={'class': 'form-select'}),
-        }
+
+class ObservationInstanceClinicianForm(forms.Form):
+    """
+    Formulaire de création d'une observation initiale.
+    Le patient est injecté par la vue — PAS dans le formulaire.
+
+    Champs :
+    - template : choix parmi les templates actifs des services de l'utilisateur
+    - type_observation : consultation / admission / evolution
+    - date_heure, statut, conclusion (optionnels — peuvent être remplis après)
+    - visite / admission : injectés automatiquement par la vue en contexte
+    """
+    template = forms.ModelChoiceField(
+        queryset=None,
+        label="Template d'observation",
+        widget=forms.Select(attrs={'class': 'form-select'}),
+        empty_label="— Choisir un template —",
+    )
+    type_observation = forms.ChoiceField(
+        choices=[
+            ('consultation', 'Consultation'),
+            ('admission', 'Admission (observation initiale)'),
+            ('evolution', 'Évolution'),
+        ],
+        initial='consultation',
+        label="Type d'observation",
+        widget=forms.Select(attrs={'class': 'form-select'}),
+    )
+    date_heure = forms.DateTimeField(
+        required=False,
+        label="Date et heure",
+        widget=forms.DateTimeInput(attrs={'type': 'datetime-local', 'class': 'form-control'}),
+    )
+    statut = forms.ChoiceField(
+        choices=[('en_cours', 'En cours'), ('termine', 'Terminé'), ('valide', 'Validé')],
+        initial='en_cours',
+        required=False,
+        label="Statut",
+        widget=forms.Select(attrs={'class': 'form-select'}),
+    )
+    conclusion = forms.CharField(
+        required=False,
+        label="Conclusion",
+        widget=forms.Textarea(attrs={'rows': 3, 'class': 'form-control'}),
+    )
 
     def __init__(self, *args, user=None, **kwargs):
         super().__init__(*args, **kwargs)
+        from observations.models import ObservationTemplate
         if user is not None:
             from permissions.services import get_user_services
             services = get_user_services(user)
@@ -37,20 +69,8 @@ class ObservationInstanceClinicianForm(forms.ModelForm):
                 service__in=services,
             ).select_related('service').order_by('service__nom', 'nom')
         else:
-            self.fields['template'].queryset = ObservationTemplate.objects.none()
-            
+            self.fields['template'].queryset = ObservationTemplate.objects.none()           
 
-
-
-# observations/forms/clinician.py — ajout à la fin
-
-from django import forms
-from observations.models import (
-    ObservationInstance,
-    ObservationSigneCocherInstance,
-    ObservationSigneCompleterInstance,
-)
-from observations.constants import PRESENT_CHOICES
 
 
 # =============================================================================
@@ -98,7 +118,7 @@ class SaisieSignesForm(forms.Form):
                     'signes_completer': [],
                 }
                 # --- Signes à cocher ---
-                for signe in temps.signes_cocher.filter(is_deleted=False).order_by('ordre'):
+                for signe in temps.signes_cocher.filter(is_deleted=False):
                     field_name = f'cocher_{signe.pk}'
                     self.fields[field_name] = forms.ChoiceField(
                         required=False,
@@ -117,7 +137,7 @@ class SaisieSignesForm(forms.Form):
                     })
 
                 # --- Signes à compléter ---
-                for signe in temps.signes_completer.filter(is_deleted=False).order_by('ordre'):
+                for signe in temps.signes_completer.filter(is_deleted=False):
                     type_valeur = signe.signe_template.type_valeur
                     if type_valeur in ('texte', 'choix'):
                         field_name = f'completer_{signe.pk}_texte'
